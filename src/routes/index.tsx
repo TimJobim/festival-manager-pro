@@ -1,26 +1,277 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Music2, Plus, LogOut, Calendar, MapPin, Sparkles } from "lucide-react";
+import { formatDateBR } from "@/lib/fequajuce";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: Dashboard,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+type Festival = {
+  id: string;
+  nome: string;
+  cidade: string;
+  categoria: string;
+  data_inicio: string;
+  data_fim: string;
+};
+
+function Dashboard() {
+  const { user, profile, isAdmin, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [festivais, setFestivais] = useState<Festival[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [novoOpen, setNovoOpen] = useState(false);
+  const [novoNome, setNovoNome] = useState("");
+  const [novaCidade, setNovaCidade] = useState("");
+  const [novaCat, setNovaCat] = useState<"Adulta" | "Infantil">("Adulta");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !user) navigate({ to: "/auth" });
+  }, [loading, user, navigate]);
+
+  useEffect(() => {
+    if (user) loadFestivais();
+  }, [user]);
+
+  async function loadFestivais() {
+    setCarregando(true);
+    const { data, error } = await supabase
+      .from("festivais")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) toast.error("Erro ao carregar festivais");
+    else setFestivais(data ?? []);
+    setCarregando(false);
+  }
+
+  async function criarFestival(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setBusy(true);
+    const hoje = new Date().toISOString().split("T")[0];
+    const { data, error } = await supabase
+      .from("festivais")
+      .insert({
+        user_id: user.id,
+        nome: novoNome,
+        cidade: novaCidade,
+        categoria: novaCat,
+        data_inicio: hoje,
+        data_fim: hoje,
+        presidente: profile?.nome ?? "",
+      })
+      .select()
+      .single();
+    setBusy(false);
+    if (error) {
+      toast.error("Erro ao criar festival: " + error.message);
+    } else {
+      toast.success("Festival criado!");
+      setNovoOpen(false);
+      setNovoNome("");
+      setNovaCidade("");
+      navigate({ to: "/festival/$id", params: { id: data.id } });
+    }
+  }
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-muted-foreground">Carregando...</div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-gradient-hero shadow-elegant">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-gold shadow-gold">
+              <Music2 className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="font-display text-2xl font-black text-gold">FEQUAJUCE</h1>
+              <p className="text-xs text-gold/70">Sistema de Apuração 2026</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-semibold text-gold">{profile?.nome}</p>
+              {isAdmin && (
+                <span className="text-[10px] uppercase tracking-wider text-gold/70">
+                  Administrador
+                </span>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={signOut}
+              className="border-gold/30 bg-transparent text-gold hover:bg-gold/10 hover:text-gold"
+            >
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-10">
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-display text-3xl font-bold">
+              Olá, {profile?.nome?.split(" ")[0] ?? "avaliador"}!
+            </h2>
+            <p className="mt-1 text-muted-foreground">
+              {isAdmin
+                ? "Você tem acesso a todos os festivais cadastrados."
+                : "Gerencie seus festivais ou crie um novo."}
+            </p>
+          </div>
+
+          <Dialog open={novoOpen} onOpenChange={setNovoOpen}>
+            <DialogTrigger asChild>
+              <Button size="lg" className="bg-gradient-primary shadow-elegant">
+                <Plus className="mr-2 h-5 w-5" /> Novo Festival
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="font-display text-2xl">
+                  Criar novo festival
+                </DialogTitle>
+              </DialogHeader>
+              <form onSubmit={criarFestival} className="space-y-4 pt-2">
+                <div>
+                  <Label htmlFor="n-nome">Nome do festival</Label>
+                  <Input
+                    id="n-nome"
+                    required
+                    value={novoNome}
+                    onChange={(e) => setNovoNome(e.target.value)}
+                    placeholder="Ex: III Festival de Quadrilhas"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="n-cidade">Cidade</Label>
+                  <Input
+                    id="n-cidade"
+                    required
+                    value={novaCidade}
+                    onChange={(e) => setNovaCidade(e.target.value)}
+                    placeholder="Ex: Fortaleza"
+                  />
+                </div>
+                <div>
+                  <Label>Categoria</Label>
+                  <Select
+                    value={novaCat}
+                    onValueChange={(v) => setNovaCat(v as "Adulta" | "Infantil")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Adulta">Adulta</SelectItem>
+                      <SelectItem value="Infantil">Infantil</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>
+                  {busy ? "Criando..." : "Criar Festival"}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {carregando ? (
+          <div className="py-12 text-center text-muted-foreground">
+            Carregando festivais...
+          </div>
+        ) : festivais.length === 0 ? (
+          <Card className="border-dashed border-gold/30 bg-gradient-card p-12 text-center">
+            <Sparkles className="mx-auto mb-4 h-12 w-12 text-gold" />
+            <h3 className="font-display text-xl font-semibold">
+              Nenhum festival ainda
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Crie seu primeiro festival e comece a apuração.
+            </p>
+          </Card>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {festivais.map((f, idx) => (
+              <motion.div
+                key={f.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.05 }}
+              >
+                <Link
+                  to="/festival/$id"
+                  params={{ id: f.id }}
+                  className="block"
+                >
+                  <Card className="group h-full overflow-hidden border-border/60 bg-gradient-card p-0 shadow-soft transition-all hover:-translate-y-1 hover:border-gold/40 hover:shadow-elegant">
+                    <div className="h-2 bg-gradient-primary" />
+                    <div className="p-5">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-bronze">
+                          {f.categoria}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-xl font-bold text-foreground group-hover:text-primary">
+                        {f.nome}
+                      </h3>
+                      <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4" />
+                          {f.cidade}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4" />
+                          {formatDateBR(f.data_inicio)}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-border bg-card/50 py-6 text-center text-xs text-muted-foreground">
+        <p>Desenvolvido por Helyson Lucas Bezerra Braz · Suporte (88) 99910-3175</p>
+        <p className="mt-1">Federação de Quadrilhas Juninas do Ceará — FEQUAJUCE © 2026</p>
+      </footer>
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }

@@ -1,0 +1,186 @@
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Music2 } from "lucide-react";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Acesso — FEQUAJUCE 2026" },
+      { name: "description", content: "Acesse ou crie sua conta no sistema FEQUAJUCE." },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [nome, setNome] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!loading && user) {
+    navigate({ to: "/" });
+  }
+
+  async function handleSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message === "Invalid login credentials" ? "Email ou senha incorretos" : error.message);
+    } else {
+      toast.success("Bem-vindo de volta!");
+      navigate({ to: "/" });
+    }
+  }
+
+  async function handleSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    if (senha.length < 6) {
+      toast.error("A senha deve ter pelo menos 6 caracteres");
+      return;
+    }
+    setBusy(true);
+    const redirectUrl = `${window.location.origin}/`;
+    const { error } = await supabase.auth.signUp({
+      email,
+      password: senha,
+      options: { emailRedirectTo: redirectUrl, data: { nome } },
+    });
+    setBusy(false);
+    if (error) {
+      if (error.message.includes("already registered")) {
+        toast.error("Este email já está cadastrado. Tente fazer login.");
+      } else {
+        toast.error(error.message);
+      }
+    } else {
+      toast.success("Conta criada! Você já pode usar o sistema.");
+      navigate({ to: "/" });
+    }
+  }
+
+  return (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-hero px-4 py-12">
+      {/* Decoração de bandeirinhas */}
+      <div className="pointer-events-none absolute inset-0 opacity-10">
+        <div className="absolute -left-20 -top-20 h-96 w-96 rounded-full bg-gold blur-3xl" />
+        <div className="absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-primary-glow blur-3xl" />
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="relative z-10 w-full max-w-md"
+      >
+        <div className="mb-8 text-center">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring" }}
+            className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-gold shadow-gold"
+          >
+            <Music2 className="h-10 w-10 text-primary" />
+          </motion.div>
+          <h1 className="font-display text-5xl font-black text-gold">FEQUAJUCE</h1>
+          <p className="mt-2 text-sm text-gold/80">Sistema Oficial de Apuração — 2026</p>
+        </div>
+
+        <Card className="border-gold/20 bg-card/95 p-6 shadow-elegant backdrop-blur">
+          <Tabs defaultValue="signin" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="signin">Entrar</TabsTrigger>
+              <TabsTrigger value="signup">Criar conta</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="signin">
+              <form onSubmit={handleSignIn} className="space-y-4 pt-4">
+                <div>
+                  <Label htmlFor="email-in">Email</Label>
+                  <Input
+                    id="email-in"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="senha-in">Senha</Label>
+                  <Input
+                    id="senha-in"
+                    type="password"
+                    required
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
+                  {busy ? "Entrando..." : "Acessar Sistema"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-4 pt-4">
+                <div>
+                  <Label htmlFor="nome">Seu nome</Label>
+                  <Input
+                    id="nome"
+                    required
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    placeholder="Como deseja ser chamado"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="email-up">Email</Label>
+                  <Input
+                    id="email-up"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="senha-up">Senha</Label>
+                  <Input
+                    id="senha-up"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder="mínimo 6 caracteres"
+                  />
+                </div>
+                <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
+                  {busy ? "Criando..." : "Criar Conta"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </Card>
+
+        <p className="mt-6 text-center text-xs text-gold/60">
+          Federação de Quadrilhas Juninas do Ceará
+        </p>
+      </motion.div>
+    </div>
+  );
+}

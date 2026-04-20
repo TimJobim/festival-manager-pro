@@ -14,16 +14,219 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      festivais: {
+        Row: {
+          categoria: string
+          cidade: string
+          created_at: string
+          data_fim: string
+          data_inicio: string
+          id: string
+          j1: string | null
+          j2: string | null
+          j3: string | null
+          j4: string | null
+          nome: string
+          presidente: string | null
+          user_id: string
+        }
+        Insert: {
+          categoria: string
+          cidade: string
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          id?: string
+          j1?: string | null
+          j2?: string | null
+          j3?: string | null
+          j4?: string | null
+          nome: string
+          presidente?: string | null
+          user_id: string
+        }
+        Update: {
+          categoria?: string
+          cidade?: string
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          id?: string
+          j1?: string | null
+          j2?: string | null
+          j3?: string | null
+          j4?: string | null
+          nome?: string
+          presidente?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notas: {
+        Row: {
+          categoria: string
+          created_at: string
+          festival_id: string
+          grupo: string
+          id: string
+          jurado: string
+          nota: number
+          subcategoria: string
+        }
+        Insert: {
+          categoria: string
+          created_at?: string
+          festival_id: string
+          grupo: string
+          id?: string
+          jurado: string
+          nota: number
+          subcategoria: string
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          festival_id?: string
+          grupo?: string
+          id?: string
+          jurado?: string
+          nota?: number
+          subcategoria?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notas_festival_id_fkey"
+            columns: ["festival_id"]
+            isOneToOne: false
+            referencedRelation: "festivais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      penalidades: {
+        Row: {
+          created_at: string
+          festival_id: string
+          grupo: string
+          id: string
+          pontos: number
+        }
+        Insert: {
+          created_at?: string
+          festival_id: string
+          grupo: string
+          id?: string
+          pontos?: number
+        }
+        Update: {
+          created_at?: string
+          festival_id?: string
+          grupo?: string
+          id?: string
+          pontos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "penalidades_festival_id_fkey"
+            columns: ["festival_id"]
+            isOneToOne: false
+            referencedRelation: "festivais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id: string
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      quadrilhas: {
+        Row: {
+          cidade: string
+          created_at: string
+          data_apresentacao: string
+          festival_id: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          cidade: string
+          created_at?: string
+          data_apresentacao?: string
+          festival_id: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          cidade?: string
+          created_at?: string
+          data_apresentacao?: string
+          festival_id?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quadrilhas_festival_id_fkey"
+            columns: ["festival_id"]
+            isOneToOne: false
+            referencedRelation: "festivais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +353,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

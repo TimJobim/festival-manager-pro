@@ -9,9 +9,6 @@ import {
   ListOrdered,
   Eye,
   Music2,
-  Heart,
-  Flag,
-  Crown,
 } from "lucide-react";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,7 +32,7 @@ function FestivalPainel() {
   const { id } = Route.useParams();
   const { tab } = useSearch({ from: "/festival/$id" });
   const navigate = useNavigate({ from: "/festival/$id" });
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const {
     festival,
     quadrilhas,
@@ -87,35 +84,39 @@ function FestivalPainel() {
     { value: "lancamento", label: "Lançamento", icon: PenTool },
     { value: "conferencia", label: "Conferência", icon: Eye },
     { value: "classificacao", label: "Classificação", icon: ListOrdered },
-    { value: "noivos", label: "Noivos", icon: Heart },
-    { value: "marcador", label: "Marcador", icon: Flag },
-    { value: "rainha", label: "Rainha", icon: Crown },
   ];
+
+  const responsavel = festival.presidente?.trim() || profile?.nome || user?.email || "";
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-gradient-hero shadow-elegant">
+      {/* Header — fundo azul sólido, sem degrade */}
+      <header className="bg-primary shadow-elegant">
         <div className="mx-auto max-w-7xl px-4 py-4">
           <Link to="/">
             <Button
               variant="ghost"
               size="sm"
-              className="mb-2 text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
+              className="mb-2 text-white hover:bg-white/10 hover:text-white"
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Meus festivais
             </Button>
           </Link>
           <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div>
-              <h1 className="font-display text-2xl font-black text-foreground sm:text-3xl">
+              <h1 className="font-display text-2xl font-black text-outline-white sm:text-3xl">
                 {festival.nome}
               </h1>
-              <p className="text-sm text-foreground/70">
+              <p className="text-sm font-semibold text-white">
                 {festival.cidade} · Categoria {festival.categoria}
               </p>
+              {responsavel && (
+                <p className="text-xs text-white/85">
+                  Responsável: <strong>{responsavel}</strong>
+                </p>
+              )}
             </div>
-            <div className="text-xs font-semibold text-foreground">
+            <div className="text-xs font-bold text-white">
               {quadrilhas.length} quadrilhas · {jurados.length} avaliadores · {notas.length} notas
             </div>
           </div>
@@ -134,7 +135,7 @@ function FestivalPainel() {
                   className="flex items-center gap-1.5 text-xs sm:text-sm"
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t.label}</span>
+                  <span>{t.label}</span>
                 </TabsTrigger>
               );
             })}
@@ -174,36 +175,6 @@ function FestivalPainel() {
               notas={notas}
               penalidades={penalidades}
               jurados={jurados}
-            />
-          </TabsContent>
-
-          <TabsContent value="noivos" className="mt-4">
-            <AbaClassificacao
-              festival={festival}
-              notas={notas}
-              penalidades={penalidades}
-              jurados={jurados}
-              categoriaFiltro="CASAL DE NOIVOS"
-            />
-          </TabsContent>
-
-          <TabsContent value="marcador" className="mt-4">
-            <AbaClassificacao
-              festival={festival}
-              notas={notas}
-              penalidades={penalidades}
-              jurados={jurados}
-              categoriaFiltro="MARCADOR"
-            />
-          </TabsContent>
-
-          <TabsContent value="rainha" className="mt-4">
-            <AbaClassificacao
-              festival={festival}
-              notas={notas}
-              penalidades={penalidades}
-              jurados={jurados}
-              categoriaFiltro="RAINHA/PRINCESA"
             />
           </TabsContent>
         </Tabs>

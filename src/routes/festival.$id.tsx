@@ -150,6 +150,7 @@ function FestivalPainel() {
               festivalId={festival.id}
               quadrilhas={quadrilhas}
               cidadePadrao={festival.cidade}
+              dataPadrao={festival.data_inicio}
               onChange={reload}
             />
           </TabsContent>

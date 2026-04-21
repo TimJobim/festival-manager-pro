@@ -79,27 +79,28 @@ export function AbaConferencia({
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead className="bg-gold/30 text-right font-bold text-foreground">
-                                Total
-                              </TableHead>
                               <TableHead>Subquesito</TableHead>
                               {jurados.map((j) => (
                                 <TableHead key={j} className="text-center">{j}</TableHead>
                               ))}
                               <TableHead className="text-right">Total Bruto</TableHead>
+                              <TableHead className="bg-gold/30 text-right font-bold text-foreground">
+                                Total
+                              </TableHead>
+                              <TableHead className="text-center">Descarte</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {linhasG.map((l) => (
                               <TableRow key={l.subcategoria}>
-                                <TableCell className="bg-gold/20 text-right font-mono font-bold">
-                                  {l.somaValida.toFixed(1)}
-                                </TableCell>
                                 <TableCell className="font-medium">{l.subcategoria}</TableCell>
                                 {jurados.map((j) => {
                                   const n = l.notas[j];
                                   const isDescarte =
-                                    n !== undefined && l.descarte !== null && n === l.descarte;
+                                    n !== undefined && 
+                                    l.descarte !== null && 
+                                    n === l.descarte &&
+                                    j === l.descarteJurado;
                                   return (
                                     <TableCell
                                       key={j}
@@ -114,12 +115,15 @@ export function AbaConferencia({
                                 <TableCell className="text-right font-mono">
                                   {l.somaBruta.toFixed(1)}
                                 </TableCell>
+                                <TableCell className="bg-gold/20 text-right font-mono font-bold">
+                                  {l.somaValida.toFixed(1)}
+                                </TableCell>
+                                <TableCell className="text-center font-mono text-destructive font-semibold">
+                                  {l.descarte !== null ? l.descarte.toFixed(1) : "—"}
+                                </TableCell>
                               </TableRow>
                             ))}
                             <TableRow className="border-t-2 border-primary/30 bg-secondary/20 font-semibold">
-                              <TableCell className="bg-gold/40 text-right font-mono font-bold text-foreground">
-                                {totalV.toFixed(1)}
-                              </TableCell>
                               <TableCell>TOTAIS</TableCell>
                               {jurados.map((j) => {
                                 const somaJ = linhasG.reduce(
@@ -135,6 +139,10 @@ export function AbaConferencia({
                               <TableCell className="text-right font-mono">
                                 {totalB.toFixed(1)}
                               </TableCell>
+                              <TableCell className="bg-gold/40 text-right font-mono font-bold text-foreground">
+                                {totalV.toFixed(1)}
+                              </TableCell>
+                              <TableCell></TableCell>
                             </TableRow>
                           </TableBody>
                         </Table>

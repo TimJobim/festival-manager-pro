@@ -21,16 +21,18 @@ export function AbaQuadrilhas({
   festivalId,
   quadrilhas,
   cidadePadrao,
+  dataPadrao,
   onChange,
 }: {
   festivalId: string;
   quadrilhas: Quadrilha[];
   cidadePadrao: string;
+  dataPadrao: string;
   onChange: () => void;
 }) {
   const [nome, setNome] = useState("");
   const [cidade, setCidade] = useState(cidadePadrao);
-  const [data, setData] = useState(new Date().toISOString().split("T")[0]);
+  const [data, setData] = useState(dataPadrao);
   const [busy, setBusy] = useState(false);
 
   // Estados de edição inline

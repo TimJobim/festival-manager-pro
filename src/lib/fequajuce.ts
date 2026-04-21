@@ -65,6 +65,7 @@ export type EspelhoLinha = {
   somaBruta: number;
   somaValida: number;
   descarte: number | null;
+  descarteJurado: string | null; // jurado que tem a nota descartada (em caso de empate, o primeiro)
 };
 
 export function r1(n: number): number {
@@ -74,22 +75,40 @@ export function r1(n: number): number {
 /**
  * Calcula soma bruta, soma válida (descartando a menor de 4) e o valor descartado.
  * Se houver apenas 3 jurados, completa com 0 (mantém regra original).
+ * Retorna também qual jurado tem a nota descartada (em caso de empate, o primeiro).
  */
 export function calcTotaisLinha(
   notasDosJurados: Array<number | undefined>,
+  jurados: string[],
   numJuradosAtivos: number
-): { somaBruta: number; somaValida: number; descarte: number | null } {
-  const arr = notasDosJurados.filter((n): n is number => typeof n === "number");
-  const somaBruta = r1(arr.reduce((a, b) => a + b, 0));
+): { somaBruta: number; somaValida: number; descarte: number | null; descarteJurado: string | null } {
+  const notasComIndice = notasDosJurados
+    .map((n, i) => ({ nota: n, jurado: jurados[i] }))
+    .filter((x): x is { nota: number; jurado: string } => typeof x.nota === "number");
+  
+  const somaBruta = r1(notasComIndice.reduce((a, b) => a + b.nota, 0));
+  
   if (numJuradosAtivos === 3) {
-    arr.push(0);
+    notasComIndice.push({ nota: 0, jurado: "ZERO" });
   }
-  if (arr.length < 4) {
-    return { somaBruta, somaValida: somaBruta, descarte: null };
+  
+  if (notasComIndice.length < 4) {
+    return { somaBruta, somaValida: somaBruta, descarte: null, descarteJurado: null };
   }
-  const menor = Math.min(...arr);
+  
+  // Encontra a menor nota
+  const menor = Math.min(...notasComIndice.map((x) => x.nota));
+  
+  // Em caso de empate, pega o primeiro jurado com essa nota
+  const linhaDescarte = notasComIndice.find((x) => x.nota === menor);
+  
   const somaValida = r1(somaBruta - menor);
-  return { somaBruta, somaValida, descarte: menor };
+  return { 
+    somaBruta, 
+    somaValida, 
+    descarte: menor,
+    descarteJurado: linhaDescarte?.jurado ?? null
+  };
 }
 
 /**
@@ -112,6 +131,7 @@ export function construirEspelho(
         somaBruta: 0,
         somaValida: 0,
         descarte: null,
+        descarteJurado: null,
       });
     }
     const linha = map.get(key)!;
@@ -121,10 +141,11 @@ export function construirEspelho(
   // Calcula totais
   for (const linha of map.values()) {
     const arr = jurados.map((j) => linha.notas[j]);
-    const { somaBruta, somaValida, descarte } = calcTotaisLinha(arr, jurados.length);
+    const { somaBruta, somaValida, descarte, descarteJurado } = calcTotaisLinha(arr, jurados, jurados.length);
     linha.somaBruta = somaBruta;
     linha.somaValida = somaValida;
     linha.descarte = descarte;
+    linha.descarteJurado = descarteJurado;
   }
 
   return Array.from(map.values());

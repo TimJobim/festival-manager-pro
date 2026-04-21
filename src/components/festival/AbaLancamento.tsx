@@ -51,8 +51,17 @@ export function AbaLancamento({
   const [busy, setBusy] = useState<string | null>(null); // qual jurado está salvando
 
   useEffect(() => {
-    if (!grupo && quadrilhas[0]) setGrupo(quadrilhas[0].nome);
-  }, [quadrilhas, grupo]);
+    // Se grupo não está setado, usa o primeiro
+    if (!grupo && quadrilhas.length > 0) {
+      setGrupo(quadrilhas[0].nome);
+    } else if (grupo && quadrilhas.length > 0) {
+      // Valida se o grupo selecionado ainda existe nas quadrilhas
+      const grupoExiste = quadrilhas.some((q) => q.nome === grupo);
+      if (!grupoExiste && quadrilhas[0]) {
+        setGrupo(quadrilhas[0].nome);
+      }
+    }
+  }, [quadrilhas]);
 
   // Carrega notas existentes para todos jurados x categorias x subs (default 10)
   useEffect(() => {
@@ -188,7 +197,10 @@ export function AbaLancamento({
       toast.error(error.message);
       return;
     }
+    
     toast.success(`Notas de ${jurado} salvas para "${grupo}"`);
+    
+    // Sincronizar dados sem resetar o grupo selecionado
     onChange();
   }
 
@@ -269,19 +281,10 @@ export function AbaLancamento({
           {jurados.map((j) => (
             <TabsContent key={j} value={j} className="mt-3">
               <div className="rounded-md border border-primary/15 bg-background/40 p-3 sm:p-4">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3">
                   <h3 className="font-display text-base font-semibold">
                     Ficha de {j} — {grupo}
                   </h3>
-                  <Button
-                    onClick={() => salvarAvaliador(j)}
-                    disabled={busy !== null}
-                    size="sm"
-                    className="bg-gradient-primary"
-                  >
-                    <Save className="mr-2 h-4 w-4" />
-                    {busy === j ? "Salvando..." : `Salvar Notas - ${j}`}
-                  </Button>
                 </div>
 
                 <div className="space-y-4">

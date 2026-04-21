@@ -198,11 +198,11 @@
   /* Texto preto com contorno branco para títulos sobre fundo azul */
   .text-outline-white {
     color: #000;
-    -webkit-text-stroke: 1px #fff;
+    -webkit-text-stroke: 0.5px #fff;
     text-shadow:
-      -1px -1px 0 #fff,
-      1px -1px 0 #fff,
-      -1px 1px 0 #fff,
-      1px 1px 0 #fff;
+      -0.5px -0.5px 0 #fff,
+      0.5px -0.5px 0 #fff,
+      -0.5px 0.5px 0 #fff,
+      0.5px 0.5px 0 #fff;
   }
 }

@@ -146,9 +146,6 @@ function RankingDetalhado({
               <TableHead className="bg-gold/30 text-right font-bold text-foreground">
                 Total
               </TableHead>
-              {isQuadrilha && (
-                <TableHead className="text-right">Penal.</TableHead>
-              )}
               {/* Subquesitos da categoria — ordem de desempate Art. 36 */}
               {subOrdem.map((s) => (
                 <TableHead key={s} className="text-right text-[11px]">
@@ -169,6 +166,9 @@ function RankingDetalhado({
               )}
               {!isQuadrilha && (
                 <TableHead className="text-right text-[11px]">Total Bruto</TableHead>
+              )}
+              {isQuadrilha && (
+                <TableHead className="text-right">Penal.</TableHead>
               )}
               <TableHead className="text-[11px]">Desempate</TableHead>
             </TableRow>
@@ -195,11 +195,6 @@ function RankingDetalhado({
                   <TableCell className="bg-gold/20 text-right font-mono font-bold">
                     {r.totalValido.toFixed(1)}
                   </TableCell>
-                  {isQuadrilha && (
-                    <TableCell className="text-right font-mono text-destructive">
-                      {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
-                    </TableCell>
-                  )}
                   {subOrdem.map((s) => (
                     <TableCell key={s} className="text-right font-mono text-xs">
                       {(r.subnotas[s] ?? 0).toFixed(1)}
@@ -233,6 +228,11 @@ function RankingDetalhado({
                   {!isQuadrilha && (
                     <TableCell className="text-right font-mono text-xs">
                       {(r.totalBruto ?? 0).toFixed(1)}
+                    </TableCell>
+                  )}
+                  {isQuadrilha && (
+                    <TableCell className="text-right font-mono text-destructive">
+                      {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
                     </TableCell>
                   )}
                   <TableCell className="text-[10px] text-muted-foreground">

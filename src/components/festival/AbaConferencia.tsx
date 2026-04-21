@@ -22,7 +22,7 @@ export function AbaConferencia({
 
   if (notas.length === 0) {
     return (
-      <Card className="border-gold/20 bg-gradient-card p-8 text-center">
+      <Card className="border-primary/20 bg-card p-8 text-center">
         <p className="text-muted-foreground">
           Nenhuma nota lançada ainda para conferir.
         </p>
@@ -32,11 +32,11 @@ export function AbaConferencia({
 
   return (
     <div className="space-y-4">
-      <Card className="border-gold/20 bg-gradient-card p-6">
+      <Card className="border-primary/20 bg-card p-6">
         <h2 className="font-display text-2xl font-bold">Conferência (Espelho)</h2>
         <p className="text-sm text-muted-foreground">
-          Notas individuais por avaliador, com identificação do <em>descarte</em> (menor
-          nota) e somas válidas.
+          A coluna <strong>Total</strong> (em destaque) é o valor que entra na
+          classificação. As menores notas descartadas aparecem riscadas.
         </p>
       </Card>
 
@@ -54,7 +54,7 @@ export function AbaConferencia({
           return (
             <TabsContent key={c} value={c} className="space-y-4">
               {grupos.length === 0 ? (
-                <Card className="border-gold/20 bg-gradient-card p-6 text-center text-muted-foreground">
+                <Card className="border-primary/20 bg-card p-6 text-center text-muted-foreground">
                   Sem notas em {c}.
                 </Card>
               ) : (
@@ -62,23 +62,16 @@ export function AbaConferencia({
                   const linhasG = linhas.filter((l) => l.grupo === g);
                   const totalV = linhasG.reduce((a, b) => a + b.somaValida, 0);
                   const totalB = linhasG.reduce((a, b) => a + b.somaBruta, 0);
-                  const totalSemDescarte = linhasG.reduce(
-                    (a, b) => a + (b.descarte !== null ? b.somaBruta - b.descarte : b.somaBruta),
-                    0
-                  );
                   return (
-                    <Card key={g} className="border-gold/20 bg-gradient-card p-4">
+                    <Card key={g} className="border-primary/20 bg-card p-4">
                       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="font-display text-lg font-semibold">{g}</h3>
                         <div className="flex flex-wrap gap-3 text-xs">
                           <span className="rounded bg-secondary/40 px-2 py-1">
-                            Bruta: <strong className="font-mono">{totalB.toFixed(1)}</strong>
+                            Total Bruto: <strong className="font-mono">{totalB.toFixed(1)}</strong>
                           </span>
-                          <span className="rounded bg-secondary/40 px-2 py-1">
-                            Sem descarte: <strong className="font-mono">{totalSemDescarte.toFixed(1)}</strong>
-                          </span>
-                          <span className="rounded bg-primary/10 px-2 py-1 text-primary">
-                            Válida: <strong className="font-mono">{totalV.toFixed(1)}</strong>
+                          <span className="rounded bg-gold/30 px-2 py-1 font-bold text-foreground">
+                            Total: <strong className="font-mono">{totalV.toFixed(1)}</strong>
                           </span>
                         </div>
                       </div>
@@ -86,22 +79,27 @@ export function AbaConferencia({
                         <Table>
                           <TableHeader>
                             <TableRow>
+                              <TableHead className="bg-gold/30 text-right font-bold text-foreground">
+                                Total
+                              </TableHead>
                               <TableHead>Subquesito</TableHead>
                               {jurados.map((j) => (
                                 <TableHead key={j} className="text-center">{j}</TableHead>
                               ))}
-                              <TableHead className="text-center">Descarte</TableHead>
-                              <TableHead className="text-right">Bruta</TableHead>
-                              <TableHead className="text-right">Válida</TableHead>
+                              <TableHead className="text-right">Total Bruto</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {linhasG.map((l) => (
                               <TableRow key={l.subcategoria}>
+                                <TableCell className="bg-gold/20 text-right font-mono font-bold">
+                                  {l.somaValida.toFixed(1)}
+                                </TableCell>
                                 <TableCell className="font-medium">{l.subcategoria}</TableCell>
                                 {jurados.map((j) => {
                                   const n = l.notas[j];
-                                  const isDescarte = n !== undefined && n === l.descarte;
+                                  const isDescarte =
+                                    n !== undefined && l.descarte !== null && n === l.descarte;
                                   return (
                                     <TableCell
                                       key={j}
@@ -113,14 +111,15 @@ export function AbaConferencia({
                                     </TableCell>
                                   );
                                 })}
-                                <TableCell className="text-center font-mono text-destructive">
-                                  {l.descarte !== null ? l.descarte.toFixed(1) : "—"}
+                                <TableCell className="text-right font-mono">
+                                  {l.somaBruta.toFixed(1)}
                                 </TableCell>
-                                <TableCell className="text-right font-mono">{l.somaBruta.toFixed(1)}</TableCell>
-                                <TableCell className="text-right font-mono font-bold">{l.somaValida.toFixed(1)}</TableCell>
                               </TableRow>
                             ))}
-                            <TableRow className="border-t-2 border-gold/30 bg-secondary/20 font-semibold">
+                            <TableRow className="border-t-2 border-primary/30 bg-secondary/20 font-semibold">
+                              <TableCell className="bg-gold/40 text-right font-mono font-bold text-foreground">
+                                {totalV.toFixed(1)}
+                              </TableCell>
                               <TableCell>TOTAIS</TableCell>
                               {jurados.map((j) => {
                                 const somaJ = linhasG.reduce(
@@ -133,11 +132,9 @@ export function AbaConferencia({
                                   </TableCell>
                                 );
                               })}
-                              <TableCell className="text-center font-mono text-destructive">
-                                {linhasG.reduce((a, b) => a + (b.descarte ?? 0), 0).toFixed(1)}
+                              <TableCell className="text-right font-mono">
+                                {totalB.toFixed(1)}
                               </TableCell>
-                              <TableCell className="text-right font-mono">{totalB.toFixed(1)}</TableCell>
-                              <TableCell className="text-right font-mono text-primary">{totalV.toFixed(1)}</TableCell>
                             </TableRow>
                           </TableBody>
                         </Table>

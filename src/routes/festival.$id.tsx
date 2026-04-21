@@ -101,21 +101,21 @@ function FestivalPainel() {
             <Button
               variant="ghost"
               size="sm"
-              className="mb-2 text-gold/80 hover:bg-gold/10 hover:text-gold"
+              className="mb-2 text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Meus festivais
             </Button>
           </Link>
           <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div>
-              <h1 className="font-display text-2xl font-black text-gold sm:text-3xl">
+              <h1 className="font-display text-2xl font-black text-foreground sm:text-3xl">
                 {festival.nome}
               </h1>
-              <p className="text-sm text-gold/70">
+              <p className="text-sm text-foreground/70">
                 {festival.cidade} · Categoria {festival.categoria}
               </p>
             </div>
-            <div className="text-xs text-gold/60">
+            <div className="text-xs font-semibold text-foreground">
               {quadrilhas.length} quadrilhas · {jurados.length} avaliadores · {notas.length} notas
             </div>
           </div>
@@ -123,7 +123,7 @@ function FestivalPainel() {
       </header>
 
       <main className="mx-auto max-w-7xl px-2 py-6 sm:px-4">
-        <Tabs defaultValue="info" className="w-full">
+        <Tabs value={activeTab} onValueChange={setTab} className="w-full">
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-secondary/50 p-1">
             {tabs.map((t) => {
               const Icon = t.icon;

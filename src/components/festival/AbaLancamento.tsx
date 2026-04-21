@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,18 +11,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Save, Pencil } from "lucide-react";
+import { Save, Minus, Plus, ChevronRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
+
+type ValoresPorJurado = Record<string, Record<string, number>>; // jurado -> sub -> nota
+
+const NOTA_PADRAO = 10;
+const NOTA_MIN = 0;
+const NOTA_MAX = 10;
+const STEP = 0.1;
+
+function clampNota(n: number) {
+  if (isNaN(n)) return NOTA_PADRAO;
+  return Math.max(NOTA_MIN, Math.min(NOTA_MAX, Math.round(n * 10) / 10));
+}
 
 export function AbaLancamento({
   festivalId,
@@ -41,8 +51,7 @@ export function AbaLancamento({
 }) {
   const [grupo, setGrupo] = useState<string>("");
   const [categoria, setCategoria] = useState<string>("QUADRILHA");
-  const [jurado, setJurado] = useState<string>("");
-  const [valores, setValores] = useState<Record<string, string>>({});
+  const [valores, setValores] = useState<ValoresPorJurado>({});
   const [penalidade, setPenalidade] = useState<string>("0");
   const [busy, setBusy] = useState(false);
 
@@ -52,90 +61,112 @@ export function AbaLancamento({
     if (!grupo && quadrilhas[0]) setGrupo(quadrilhas[0].nome);
   }, [quadrilhas, grupo]);
 
+  // Carrega notas existentes para todos os jurados (ou usa padrão 10)
   useEffect(() => {
-    if (!jurado && jurados[0]) setJurado(jurados[0]);
-  }, [jurados, jurado]);
-
-  // Pré-carrega notas existentes para edição
-  useEffect(() => {
-    const novo: Record<string, string> = {};
-    for (const s of subs) {
-      const n = notas.find(
-        (x) =>
-          x.grupo === grupo &&
-          x.categoria === categoria &&
-          x.subcategoria === s &&
-          x.jurado === jurado
-      );
-      novo[s] = n ? String(n.nota) : "";
+    const novo: ValoresPorJurado = {};
+    for (const j of jurados) {
+      novo[j] = {};
+      for (const s of subs) {
+        const n = notas.find(
+          (x) =>
+            x.grupo === grupo &&
+            x.categoria === categoria &&
+            x.subcategoria === s &&
+            x.jurado === j
+        );
+        novo[j][s] = n ? n.nota : NOTA_PADRAO;
+      }
     }
     setValores(novo);
 
     const pen = penalidades.find((p) => p.grupo === grupo);
     setPenalidade(pen ? String(pen.pontos) : "0");
-  }, [grupo, categoria, jurado, notas, penalidades, subs]);
+  }, [grupo, categoria, jurados, notas, penalidades, subs]);
 
-  // Status de lançamento
-  const status = useMemo(() => {
-    const out: Record<string, Record<string, number>> = {}; // grupo -> categoria -> count jurados completos
+  // Mostra apenas o que está faltando
+  const faltantes = useMemo(() => {
+    const out: { grupo: string; categoria: string; jurado: string; subs: string[] }[] = [];
     for (const q of quadrilhas) {
-      out[q.nome] = {};
       for (const c of CATEGORIAS) {
         const subsC = ORDEM_SUBQUESITOS[c];
-        let completos = 0;
         for (const j of jurados) {
-          const todas = subsC.every((s) =>
-            notas.some(
-              (n) =>
-                n.grupo === q.nome &&
-                n.categoria === c &&
-                n.subcategoria === s &&
-                n.jurado === j
-            )
+          const faltando = subsC.filter(
+            (s) =>
+              !notas.some(
+                (n) =>
+                  n.grupo === q.nome &&
+                  n.categoria === c &&
+                  n.subcategoria === s &&
+                  n.jurado === j
+              )
           );
-          if (todas) completos++;
+          if (faltando.length > 0) {
+            out.push({ grupo: q.nome, categoria: c, jurado: j, subs: faltando });
+          }
         }
-        out[q.nome][c] = completos;
       }
     }
     return out;
   }, [quadrilhas, notas, jurados]);
 
-  async function salvar() {
-    if (!grupo || !categoria || !jurado) {
-      toast.error("Selecione grupo, categoria e avaliador");
+  const ajustar = useCallback(
+    (jurado: string, sub: string, delta: number) => {
+      setValores((prev) => ({
+        ...prev,
+        [jurado]: {
+          ...prev[jurado],
+          [sub]: clampNota((prev[jurado]?.[sub] ?? NOTA_PADRAO) + delta),
+        },
+      }));
+    },
+    []
+  );
+
+  const setNotaDireto = useCallback(
+    (jurado: string, sub: string, valor: string) => {
+      const n = parseFloat(valor);
+      setValores((prev) => ({
+        ...prev,
+        [jurado]: {
+          ...prev[jurado],
+          [sub]: isNaN(n) ? NOTA_PADRAO : clampNota(n),
+        },
+      }));
+    },
+    []
+  );
+
+  async function salvar(opts: { irParaProximo: boolean }) {
+    if (!grupo || !categoria) {
+      toast.error("Selecione grupo e categoria");
       return;
-    }
-    // valida 0..10
-    for (const s of subs) {
-      const v = parseFloat(valores[s] ?? "");
-      if (isNaN(v) || v < 0 || v > 10) {
-        toast.error(`Nota inválida em "${s}" (use 0 a 10)`);
-        return;
-      }
     }
     setBusy(true);
 
-    // Apaga notas antigas dessa combinação
+    // Apaga TODAS as notas dessa combinação grupo+categoria (todos os jurados) e reinsere
     await supabase
       .from("notas")
       .delete()
       .eq("festival_id", festivalId)
       .eq("grupo", grupo)
-      .eq("categoria", categoria)
-      .eq("jurado", jurado);
+      .eq("categoria", categoria);
 
-    const inserts = subs.map((s) => ({
-      festival_id: festivalId,
-      grupo,
-      categoria,
-      jurado,
-      subcategoria: s,
-      nota: parseFloat(valores[s]),
-    }));
+    const inserts: Omit<Nota, "id">[] = [];
+    for (const j of jurados) {
+      for (const s of subs) {
+        inserts.push({
+          festival_id: festivalId,
+          grupo,
+          categoria,
+          jurado: j,
+          subcategoria: s,
+          nota: valores[j]?.[s] ?? NOTA_PADRAO,
+        });
+      }
+    }
     const { error } = await supabase.from("notas").insert(inserts);
 
-    // Penalidade só faz sentido para QUADRILHA
+    // Penalidade só para QUADRILHA
     if (categoria === "QUADRILHA") {
       const pen = parseFloat(penalidade) || 0;
       await supabase.from("penalidades").delete().eq("festival_id", festivalId).eq("grupo", grupo);
@@ -149,10 +180,22 @@ export function AbaLancamento({
     }
 
     setBusy(false);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Notas salvas!");
-      onChange();
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(`Notas de "${grupo}" salvas!`);
+    onChange();
+
+    if (opts.irParaProximo) {
+      const idx = quadrilhas.findIndex((q) => q.nome === grupo);
+      const proximo = quadrilhas[idx + 1];
+      if (proximo) {
+        setGrupo(proximo.nome);
+        toast.info(`Avançando para "${proximo.nome}"`);
+      } else {
+        toast.success("Todos os grupos avaliados nesta categoria! 🎉");
+      }
     }
   }
 
@@ -180,10 +223,12 @@ export function AbaLancamento({
       <Card className="border-gold/20 bg-gradient-card p-6">
         <h2 className="font-display text-2xl font-bold">Lançamento de Notas</h2>
         <p className="text-sm text-muted-foreground">
-          Cada avaliador lança suas notas (0 a 10) por subquesito. Salve para registrar.
+          Todas as notas começam em <strong>10,0</strong>. Use os botões{" "}
+          <Minus className="inline h-3 w-3" /> e <Plus className="inline h-3 w-3" /> para
+          ajustar. Ao salvar, todos os 4 avaliadores são gravados ao mesmo tempo.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
             <Label>Quadrilha</Label>
             <Select value={grupo} onValueChange={setGrupo}>
@@ -206,36 +251,76 @@ export function AbaLancamento({
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Avaliador</Label>
-            <Select value={jurado} onValueChange={setJurado}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {jurados.map((j) => (
-                  <SelectItem key={j} value={j}>{j}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {subs.map((s) => (
-            <div key={s}>
-              <Label>{s}</Label>
-              <Input
-                type="number"
-                step="0.1"
-                min="0"
-                max="10"
-                value={valores[s] ?? ""}
-                onChange={(e) =>
-                  setValores((p) => ({ ...p, [s]: e.target.value }))
-                }
-              />
-            </div>
-          ))}
-        </div>
+        <Accordion
+          type="multiple"
+          defaultValue={jurados}
+          className="mt-6 space-y-2"
+        >
+          {jurados.map((j) => {
+            const totalJ = subs.reduce((acc, s) => acc + (valores[j]?.[s] ?? NOTA_PADRAO), 0);
+            return (
+              <AccordionItem
+                key={j}
+                value={j}
+                className="rounded-md border border-gold/20 bg-background/40 px-3"
+              >
+                <AccordionTrigger className="hover:no-underline">
+                  <div className="flex w-full items-center justify-between pr-2">
+                    <span className="font-display text-base font-semibold">{j}</span>
+                    <span className="font-mono text-sm text-bronze">
+                      Total: <strong>{totalJ.toFixed(1)}</strong>
+                    </span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="grid gap-3 pb-2 sm:grid-cols-2">
+                    {subs.map((s) => {
+                      const valor = valores[j]?.[s] ?? NOTA_PADRAO;
+                      return (
+                        <div key={s} className="space-y-1">
+                          <Label className="text-xs">{s}</Label>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="h-9 w-9 shrink-0"
+                              onClick={() => ajustar(j, s, -STEP)}
+                              disabled={valor <= NOTA_MIN}
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Input
+                              type="number"
+                              step={STEP}
+                              min={NOTA_MIN}
+                              max={NOTA_MAX}
+                              value={valor.toFixed(1)}
+                              onChange={(e) => setNotaDireto(j, s, e.target.value)}
+                              className="h-9 text-center font-mono text-base font-bold"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="h-9 w-9 shrink-0"
+                              onClick={() => ajustar(j, s, STEP)}
+                              disabled={valor >= NOTA_MAX}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            );
+          })}
+        </Accordion>
 
         {categoria === "QUADRILHA" && (
           <div className="mt-4 max-w-xs">
@@ -253,54 +338,55 @@ export function AbaLancamento({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end">
-          <Button onClick={salvar} disabled={busy} className="bg-gradient-primary">
-            <Save className="mr-2 h-4 w-4" /> {busy ? "Salvando..." : "Salvar notas"}
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button
+            onClick={() => salvar({ irParaProximo: false })}
+            disabled={busy}
+            variant="outline"
+          >
+            <Save className="mr-2 h-4 w-4" />
+            {busy ? "Salvando..." : "Salvar e continuar aqui"}
+          </Button>
+          <Button
+            onClick={() => salvar({ irParaProximo: true })}
+            disabled={busy}
+            className="bg-gradient-primary"
+          >
+            <ChevronRight className="mr-2 h-4 w-4" />
+            {busy ? "Salvando..." : "Salvar e próximo grupo"}
           </Button>
         </div>
       </Card>
 
       <Card className="border-gold/20 bg-gradient-card p-6">
         <h3 className="font-display text-lg font-semibold">
-          <Pencil className="mr-2 inline h-4 w-4" />
-          Status de lançamento
+          {faltantes.length === 0 ? (
+            <>
+              <CheckCircle2 className="mr-2 inline h-5 w-5 text-green-700" />
+              Todas as notas foram lançadas!
+            </>
+          ) : (
+            <>
+              <AlertCircle className="mr-2 inline h-5 w-5 text-amber-700" />
+              Faltam {faltantes.length} lançamento{faltantes.length === 1 ? "" : "s"}
+            </>
+          )}
         </h3>
-        <p className="text-xs text-muted-foreground">
-          Avaliadores com todas as notas lançadas por categoria. Total: {jurados.length} avaliadores.
-        </p>
-        <div className="mt-3 overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Quadrilha</TableHead>
-                {CATEGORIAS.map((c) => (
-                  <TableHead key={c} className="text-center">{c}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {quadrilhas.map((q) => (
-                <TableRow key={q.id}>
-                  <TableCell className="font-medium">{q.nome}</TableCell>
-                  {CATEGORIAS.map((c) => {
-                    const n = status[q.nome]?.[c] ?? 0;
-                    const ok = n === jurados.length;
-                    return (
-                      <TableCell
-                        key={c}
-                        className={`text-center text-sm font-semibold ${
-                          ok ? "text-green-700" : n > 0 ? "text-amber-700" : "text-muted-foreground"
-                        }`}
-                      >
-                        {n}/{jurados.length}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {faltantes.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {faltantes.map((f, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-1.5 rounded border border-amber-200/30 bg-amber-50/5 px-2 py-1">
+                <strong className="text-foreground">{f.grupo}</strong>
+                <span className="text-muted-foreground">·</span>
+                <span className="text-bronze">{f.categoria}</span>
+                <span className="text-muted-foreground">·</span>
+                <span>{f.jurado}</span>
+                <span className="text-muted-foreground">→</span>
+                <span className="text-xs text-amber-700">{f.subs.join(", ")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
     </div>
   );

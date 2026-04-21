@@ -22,13 +22,19 @@ import { AbaLancamento } from "@/components/festival/AbaLancamento";
 import { AbaClassificacao } from "@/components/festival/AbaClassificacao";
 import { AbaConferencia } from "@/components/festival/AbaConferencia";
 
+type SearchParams = { tab?: string };
+
 export const Route = createFileRoute("/festival/$id")({
   component: FestivalPainel,
+  validateSearch: (search: Record<string, unknown>): SearchParams => ({
+    tab: typeof search.tab === "string" ? search.tab : undefined,
+  }),
 });
 
 function FestivalPainel() {
   const { id } = Route.useParams();
-  const navigate = useNavigate();
+  const { tab } = useSearch({ from: "/festival/$id" });
+  const navigate = useNavigate({ from: "/festival/$id" });
   const { user, loading: authLoading } = useAuth();
   const {
     festival,
@@ -44,6 +50,11 @@ function FestivalPainel() {
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/auth" });
   }, [authLoading, user, navigate]);
+
+  const activeTab = tab ?? "info";
+  const setTab = (v: string) => {
+    navigate({ search: { tab: v }, replace: true });
+  };
 
   if (loading || authLoading) {
     return (

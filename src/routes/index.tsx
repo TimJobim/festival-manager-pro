@@ -22,8 +22,9 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Music2, Plus, LogOut, Calendar, MapPin, Sparkles } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Sparkles } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
+import logo from "@/assets/fequajuce-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -112,19 +113,24 @@ function Dashboard() {
       <header className="border-b border-border bg-gradient-hero shadow-elegant">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-gold shadow-gold">
-              <Music2 className="h-6 w-6 text-primary" />
-            </div>
+            <img
+              src={logo}
+              alt="FEQUAJUCE"
+              className="h-12 w-12 rounded-md bg-white p-1 shadow-soft"
+            />
             <div>
-              <h1 className="font-display text-2xl font-black text-gold">FEQUAJUCE</h1>
-              <p className="text-xs text-gold/70">Sistema de Apuração 2026</p>
+              <h1 className="font-display text-2xl font-black text-outline-white">SARE</h1>
+              <p className="text-xs font-semibold text-white/90">
+                Sistema de Apuração de Resultados
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-gold">{profile?.nome}</p>
+              <p className="text-sm font-semibold text-white">{profile?.nome}</p>
+              <p className="text-[10px] text-white/70">{user.email}</p>
               {isAdmin && (
-                <span className="text-[10px] uppercase tracking-wider text-gold/70">
+                <span className="text-[10px] uppercase tracking-wider text-gold">
                   Administrador
                 </span>
               )}
@@ -133,7 +139,7 @@ function Dashboard() {
               variant="outline"
               size="sm"
               onClick={signOut}
-              className="border-gold/30 bg-transparent text-gold hover:bg-gold/10 hover:text-gold"
+              className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
             >
               <LogOut className="mr-2 h-4 w-4" /> Sair
             </Button>

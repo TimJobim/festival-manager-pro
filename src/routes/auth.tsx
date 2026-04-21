@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Music2 } from "lucide-react";
+import logo from "@/assets/fequajuce-logo.png";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Acesso — FEQUAJUCE 2026" },
-      { name: "description", content: "Acesse ou crie sua conta no sistema FEQUAJUCE." },
+      { title: "Acesso — SARE | FEQUAJUCE" },
+      { name: "description", content: "Sistema de Apuração de Resultados FEQUAJUCE." },
     ],
   }),
   component: AuthPage,
@@ -26,6 +26,7 @@ function AuthPage() {
   const { user, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmar, setConfirmar] = useState("");
   const [nome, setNome] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +53,10 @@ function AuthPage() {
       toast.error("A senha deve ter pelo menos 6 caracteres");
       return;
     }
+    if (senha !== confirmar) {
+      toast.error("As senhas não coincidem");
+      return;
+    }
     setBusy(true);
     const redirectUrl = `${window.location.origin}/`;
     const { error } = await supabase.auth.signUp({
@@ -74,7 +79,6 @@ function AuthPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-hero px-4 py-12">
-      {/* Decoração de bandeirinhas */}
       <div className="pointer-events-none absolute inset-0 opacity-10">
         <div className="absolute -left-20 -top-20 h-96 w-96 rounded-full bg-gold blur-3xl" />
         <div className="absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-primary-glow blur-3xl" />
@@ -86,17 +90,19 @@ function AuthPage() {
         transition={{ duration: 0.5 }}
         className="relative z-10 w-full max-w-md"
       >
-        <div className="mb-8 text-center">
-          <motion.div
+        <div className="mb-6 text-center">
+          <motion.img
+            src={logo}
+            alt="FEQUAJUCE"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
-            className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-gold shadow-gold"
-          >
-            <Music2 className="h-10 w-10 text-primary" />
-          </motion.div>
-          <h1 className="font-display text-5xl font-black text-gold">FEQUAJUCE</h1>
-          <p className="mt-2 text-sm text-gold/80">Sistema Oficial de Apuração — 2026</p>
+            className="mx-auto mb-3 h-32 w-auto rounded-xl bg-white/95 p-3 shadow-elegant"
+          />
+          <h1 className="font-display text-4xl font-black text-outline-white">SARE</h1>
+          <p className="mt-1 text-sm font-semibold text-white/90">
+            Sistema de Apuração de Resultados
+          </p>
         </div>
 
         <Card className="border-gold/20 bg-card/95 p-6 shadow-elegant backdrop-blur">
@@ -169,6 +175,18 @@ function AuthPage() {
                     placeholder="mínimo 6 caracteres"
                   />
                 </div>
+                <div>
+                  <Label htmlFor="conf-up">Confirmar senha</Label>
+                  <Input
+                    id="conf-up"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={confirmar}
+                    onChange={(e) => setConfirmar(e.target.value)}
+                    placeholder="repita a senha"
+                  />
+                </div>
                 <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
                   {busy ? "Criando..." : "Criar Conta"}
                 </Button>
@@ -177,8 +195,8 @@ function AuthPage() {
           </Tabs>
         </Card>
 
-        <p className="mt-6 text-center text-xs text-gold/60">
-          Federação de Quadrilhas Juninas do Ceará
+        <p className="mt-6 text-center text-xs text-white/70">
+          Federação de Quadrilhas Juninas do Ceará — FEQUAJUCE
         </p>
       </motion.div>
     </div>

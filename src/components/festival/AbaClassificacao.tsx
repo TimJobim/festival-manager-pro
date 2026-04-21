@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, FileSpreadsheet, Trophy } from "lucide-react";
 import {
   CATEGORIAS,
+  ORDEM_SUBQUESITOS,
   construirEspelho,
   processarRanking,
   type Nota,
@@ -31,13 +32,11 @@ export function AbaClassificacao({
   notas,
   penalidades,
   jurados,
-  categoriaFiltro,
 }: {
   festival: Festival;
   notas: Nota[];
   penalidades: Penalidade[];
   jurados: string[];
-  categoriaFiltro?: string; // se passado, mostra só essa
 }) {
   const espelho = useMemo(() => construirEspelho(notas, jurados), [notas, jurados]);
 
@@ -67,121 +66,184 @@ export function AbaClassificacao({
     downloadBlob(blob, `${festival.nome}_auditoria.xlsx`);
   }
 
-  const cats = categoriaFiltro ? [categoriaFiltro] : CATEGORIAS;
-
   return (
-    <div className="space-y-6">
-      {!categoriaFiltro && (
-        <Card className="border-gold/30 bg-gradient-card p-6">
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-display text-2xl font-bold flex items-center gap-2">
-                <Trophy className="h-6 w-6 text-gold" /> Classificação Geral
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Apuração com regras Art. 36 / 36 P.Ú. / 37 / 38.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={baixarAuditoria}>
-                <FileSpreadsheet className="mr-2 h-4 w-4" /> Auditoria
-              </Button>
-              <Button onClick={baixarOficial} className="bg-gradient-primary">
-                <Download className="mr-2 h-4 w-4" /> Resultado Oficial
-              </Button>
-            </div>
+    <div className="space-y-4">
+      <Card className="border-primary/20 bg-card p-6">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-bold flex items-center gap-2">
+              <Trophy className="h-6 w-6 text-gold" /> Classificação
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Apuração com regras Art. 36 / 36 P.Ú. / 37 / 38.
+            </p>
           </div>
-        </Card>
-      )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={baixarAuditoria}>
+              <FileSpreadsheet className="mr-2 h-4 w-4" /> Auditoria
+            </Button>
+            <Button onClick={baixarOficial} className="bg-gradient-primary">
+              <Download className="mr-2 h-4 w-4" /> Resultado Oficial
+            </Button>
+          </div>
+        </div>
+      </Card>
 
-      {categoriaFiltro ? (
-        <RankingTable categoria={categoriaFiltro} ranking={rankings[categoriaFiltro] ?? []} />
-      ) : (
-        <Tabs defaultValue={CATEGORIAS[0]}>
-          <TabsList className="flex w-full flex-wrap gap-1 bg-secondary/50 p-1">
-            {cats.map((c) => (
-              <TabsTrigger key={c} value={c} className="flex-1">
-                {c}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {cats.map((c) => (
-            <TabsContent key={c} value={c}>
-              <RankingTable categoria={c} ranking={rankings[c] ?? []} />
-            </TabsContent>
+      <Tabs defaultValue="QUADRILHA">
+        <TabsList className="flex w-full flex-wrap gap-1 bg-secondary/50 p-1">
+          {CATEGORIAS.map((c) => (
+            <TabsTrigger key={c} value={c} className="flex-1 text-xs sm:text-sm">
+              {c === "QUADRILHA"
+                ? "Quadrilha"
+                : c === "CASAL DE NOIVOS"
+                ? "Noivos"
+                : c === "MARCADOR"
+                ? "Marcador"
+                : "Rainha/Princesa"}
+            </TabsTrigger>
           ))}
-        </Tabs>
-      )}
+        </TabsList>
+        {CATEGORIAS.map((c) => (
+          <TabsContent key={c} value={c} className="mt-4">
+            <RankingDetalhado categoria={c} ranking={rankings[c] ?? []} />
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }
 
-function RankingTable({
+function RankingDetalhado({
   categoria,
   ranking,
 }: {
   categoria: string;
   ranking: ReturnType<typeof processarRanking>;
 }) {
+  const isQuadrilha = categoria === "QUADRILHA";
+  const subOrdem = ORDEM_SUBQUESITOS[categoria];
+
   if (ranking.length === 0) {
     return (
-      <Card className="border-gold/20 bg-gradient-card p-8 text-center">
+      <Card className="border-primary/20 bg-card p-8 text-center">
         <p className="text-muted-foreground">
           Sem notas lançadas para <strong>{categoria}</strong> ainda.
         </p>
       </Card>
     );
   }
+
+  const podio = isQuadrilha ? 3 : 1;
+
   return (
-    <Card className="border-gold/20 bg-gradient-card p-4">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-16 text-center">Pos.</TableHead>
-            <TableHead>Quadrilha</TableHead>
-            <TableHead className="text-right">Total Válido</TableHead>
-            {categoria === "QUADRILHA" && (
-              <TableHead className="text-right">Penalidade</TableHead>
-            )}
-            <TableHead>Critério de Desempate</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {ranking.map((r) => {
-            const isPodio = r.posicao <= (categoria === "QUADRILHA" ? 3 : 1);
-            const cor =
-              r.posicao === 1
-                ? "bg-gold/20 font-bold"
-                : r.posicao === 2 && categoria === "QUADRILHA"
-                ? "bg-zinc-200/40 font-semibold dark:bg-zinc-700/40"
-                : r.posicao === 3 && categoria === "QUADRILHA"
-                ? "bg-bronze/20 font-semibold"
-                : "";
-            return (
-              <TableRow key={r.quadrilha} className={cor}>
-                <TableCell className="text-center text-lg">
-                  {r.posicao}
-                  {isPodio && r.posicao === 1 && " 🥇"}
-                  {isPodio && r.posicao === 2 && categoria === "QUADRILHA" && " 🥈"}
-                  {isPodio && r.posicao === 3 && categoria === "QUADRILHA" && " 🥉"}
-                </TableCell>
-                <TableCell className="font-medium">{r.quadrilha}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {r.totalValido.toFixed(1)}
-                </TableCell>
-                {categoria === "QUADRILHA" && (
-                  <TableCell className="text-right font-mono text-destructive">
-                    {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
+    <Card className="border-primary/20 bg-card p-3 sm:p-4">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-14 text-center">Pos.</TableHead>
+              <TableHead className="min-w-[180px]">Quadrilha</TableHead>
+              <TableHead className="bg-gold/30 text-right font-bold text-foreground">
+                Total
+              </TableHead>
+              {isQuadrilha && (
+                <TableHead className="text-right">Penal.</TableHead>
+              )}
+              {/* Subquesitos da categoria — ordem de desempate Art. 36 */}
+              {subOrdem.map((s) => (
+                <TableHead key={s} className="text-right text-[11px]">
+                  {s}
+                </TableHead>
+              ))}
+              {/* Para QUADRILHA: critérios extras Art. 36 P.Ú. e Art. 37 */}
+              {isQuadrilha && (
+                <>
+                  <TableHead className="text-right text-[11px]">Noivos</TableHead>
+                  <TableHead className="text-right text-[11px]">Noivos Bruto</TableHead>
+                  <TableHead className="text-right text-[11px]">Marcador</TableHead>
+                  <TableHead className="text-right text-[11px]">Marc. Bruto</TableHead>
+                  <TableHead className="text-right text-[11px]">Rainha</TableHead>
+                  <TableHead className="text-right text-[11px]">Rainha Bruto</TableHead>
+                  <TableHead className="text-right text-[11px]">Total Bruto Geral</TableHead>
+                </>
+              )}
+              {!isQuadrilha && (
+                <TableHead className="text-right text-[11px]">Total Bruto</TableHead>
+              )}
+              <TableHead className="text-[11px]">Desempate</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {ranking.map((r) => {
+              const cor =
+                r.posicao === 1
+                  ? "bg-gold/20 font-bold"
+                  : r.posicao === 2 && isQuadrilha
+                  ? "bg-zinc-200/40 font-semibold dark:bg-zinc-700/40"
+                  : r.posicao === 3 && isQuadrilha
+                  ? "bg-bronze/20 font-semibold"
+                  : "";
+              return (
+                <TableRow key={r.quadrilha} className={cor}>
+                  <TableCell className="text-center">
+                    {r.posicao}
+                    {r.posicao === 1 && r.posicao <= podio && " 🥇"}
+                    {r.posicao === 2 && isQuadrilha && " 🥈"}
+                    {r.posicao === 3 && isQuadrilha && " 🥉"}
                   </TableCell>
-                )}
-                <TableCell className="text-xs text-muted-foreground">
-                  {r.desempate || "—"}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                  <TableCell className="font-medium">{r.quadrilha}</TableCell>
+                  <TableCell className="bg-gold/20 text-right font-mono font-bold">
+                    {r.totalValido.toFixed(1)}
+                  </TableCell>
+                  {isQuadrilha && (
+                    <TableCell className="text-right font-mono text-destructive">
+                      {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
+                    </TableCell>
+                  )}
+                  {subOrdem.map((s) => (
+                    <TableCell key={s} className="text-right font-mono text-xs">
+                      {(r.subnotas[s] ?? 0).toFixed(1)}
+                    </TableCell>
+                  ))}
+                  {isQuadrilha && (
+                    <>
+                      <TableCell className="text-right font-mono text-xs">
+                        {(r.desempateNoivos ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        {(r.brutoNoivos ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs">
+                        {(r.desempateMarcador ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        {(r.brutoMarcador ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs">
+                        {(r.desempateRainha ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        {(r.brutoRainha ?? 0).toFixed(1)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs font-semibold">
+                        {(r.totalBrutoGeral ?? 0).toFixed(1)}
+                      </TableCell>
+                    </>
+                  )}
+                  {!isQuadrilha && (
+                    <TableCell className="text-right font-mono text-xs">
+                      {(r.totalBruto ?? 0).toFixed(1)}
+                    </TableCell>
+                  )}
+                  <TableCell className="text-[10px] text-muted-foreground">
+                    {r.desempate || "—"}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
     </Card>
   );
 }

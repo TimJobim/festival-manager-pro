@@ -104,7 +104,7 @@ function FestivalPainel() {
           </Link>
           <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div>
-              <h1 className="font-display text-2xl font-black text-outline-white sm:text-3xl">
+              <h1 className="font-display text-2xl font-black text-white sm:text-3xl">
                 {festival.nome}
               </h1>
               <p className="text-sm font-semibold text-white">

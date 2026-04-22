@@ -35,7 +35,6 @@ export function useFestivalData(festivalId: string) {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    setLoading(true);
     const [{ data: f, error: fe }, { data: q }, { data: n }, { data: p }] =
       await Promise.all([
         supabase.from("festivais").select("*").eq("id", festivalId).maybeSingle(),

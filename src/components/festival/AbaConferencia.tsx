@@ -54,7 +54,6 @@ export function AbaConferencia({
   return (
     <div className="space-y-4">
       <Card className="border-primary/20 bg-card p-6">
-        <h2 className="font-display text-2xl font-bold">Conferência</h2>
       </Card>
 
       <Tabs value={categoriaAtiva} onValueChange={setCategoriaAtiva} className="w-full">

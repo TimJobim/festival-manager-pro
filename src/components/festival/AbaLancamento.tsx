@@ -94,7 +94,7 @@ export function AbaLancamento({
   jurados: string[];
   notas: Nota[];
   penalidades: { grupo: string; pontos: number }[];
-  onChange: () => void;
+  onChange: () => void | Promise<void>;
 }) {
   const [grupo, setGrupo] = useState<string>("");
   const [valores, setValores] = useState<Valores>({});

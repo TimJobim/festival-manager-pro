@@ -97,7 +97,7 @@ function AuthPage() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
-            className="mx-auto mb-3 h-32 w-auto rounded-xl bg-white/95 p-3 shadow-elegant"
+            className="mx-auto mb-3 h-32 w-auto logo-shadow"
           />
           <h1 className="font-display text-4xl font-black text-outline-white">SARE</h1>
           <p className="mt-1 text-sm font-semibold text-white/90">

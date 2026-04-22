@@ -83,11 +83,11 @@ export function AbaConferencia({
                               {jurados.map((j) => (
                                 <TableHead key={j} className="text-center">{j}</TableHead>
                               ))}
+                              <TableHead className="text-center">Descarte</TableHead>
                               <TableHead className="text-right">Total Bruto</TableHead>
                               <TableHead className="bg-gold/30 text-right font-bold text-foreground">
                                 Total
                               </TableHead>
-                              <TableHead className="text-center">Descarte</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -96,11 +96,11 @@ export function AbaConferencia({
                                 <TableCell className="font-medium">{l.subcategoria}</TableCell>
                                 {jurados.map((j) => {
                                   const n = l.notas[j];
+                                  // Marca apenas UMA nota descartada (a do jurado registrado em descarteJurado)
                                   const isDescarte =
-                                    n !== undefined && 
-                                    l.descarte !== null && 
-                                    n === l.descarte &&
-                                    j === l.descarteJurado;
+                                    l.descarte !== null &&
+                                    j === l.descarteJurado &&
+                                    n !== undefined;
                                   return (
                                     <TableCell
                                       key={j}
@@ -112,14 +112,14 @@ export function AbaConferencia({
                                     </TableCell>
                                   );
                                 })}
+                                <TableCell className="text-center font-mono text-destructive font-semibold">
+                                  {l.descarte !== null ? l.descarte.toFixed(1) : "—"}
+                                </TableCell>
                                 <TableCell className="text-right font-mono">
                                   {l.somaBruta.toFixed(1)}
                                 </TableCell>
                                 <TableCell className="bg-gold/20 text-right font-mono font-bold">
                                   {l.somaValida.toFixed(1)}
-                                </TableCell>
-                                <TableCell className="text-center font-mono text-destructive font-semibold">
-                                  {l.descarte !== null ? l.descarte.toFixed(1) : "—"}
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -136,13 +136,13 @@ export function AbaConferencia({
                                   </TableCell>
                                 );
                               })}
+                              <TableCell></TableCell>
                               <TableCell className="text-right font-mono">
                                 {totalB.toFixed(1)}
                               </TableCell>
                               <TableCell className="bg-gold/40 text-right font-mono font-bold text-foreground">
                                 {totalV.toFixed(1)}
                               </TableCell>
-                              <TableCell></TableCell>
                             </TableRow>
                           </TableBody>
                         </Table>

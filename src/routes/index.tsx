@@ -116,7 +116,7 @@ function Dashboard() {
             <img
               src={logo}
               alt="FEQUAJUCE"
-              className="h-12 w-12 rounded-md bg-white p-1 shadow-soft"
+              className="h-12 w-12 logo-shadow"
             />
             <div>
               <h1 className="font-display text-2xl font-black text-outline-white">SARE</h1>

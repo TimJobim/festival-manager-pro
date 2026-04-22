@@ -267,18 +267,7 @@ export function AbaLancamento({
 
     await onChange();
 
-    const todosSalvos = jurados.every((nomeJurado) => juradosSalvosAtualizados.has(nomeJurado));
-    const grupoAtual = grupo;
-    const proximoGrupo = todosSalvos ? getProximoGrupo(quadrilhas, grupoAtual) : null;
-
     setBusy(null);
-
-    if (todosSalvos && proximoGrupo) {
-      grupoCarregado.current = "";
-      setGrupo(proximoGrupo);
-      toast.success(`Grupo \"${grupoAtual}\" concluído. Seguindo para \"${proximoGrupo}\".`);
-      return;
-    }
 
     if (todosSalvos) {
       toast.success(`Todos os avaliadores de \"${grupoAtual}\" foram salvos.`);
@@ -370,8 +359,7 @@ export function AbaLancamento({
           <div className="flex-1">
             <h2 className="font-display text-2xl font-bold">Lançamento de Notas</h2>
             <p className="text-xs text-muted-foreground">
-              Lance todos os avaliadores do grupo atual na mesma página. Quando o último
-              avaliador pendente for salvo, o sistema avança sozinho para a próxima quadrilha.
+              Lance todos os avaliadores do grupo atual na mesma página.
             </p>
           </div>
           <div className="min-w-[260px]">

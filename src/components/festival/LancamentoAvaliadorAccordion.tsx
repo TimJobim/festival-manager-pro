@@ -79,6 +79,7 @@ export function LancamentoAvaliadorAccordion({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {ORDEM_SUBQUESITOS[cat].map((sub) => {
                   const valor = valores[cat]?.[sub] ?? 10;
+                  const isNotaBaixa = valor <= 7.9;
                   return (
                     <div key={sub} className="space-y-1">
                       <Label className="text-[10px] leading-tight">{sub}</Label>
@@ -94,13 +95,12 @@ export function LancamentoAvaliadorAccordion({
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <Input
-                          type="number"
-                          step={step}
-                          min={NOTA_MIN}
-                          max={NOTA_MAX}
-                          value={valor.toFixed(1)}
+                          type="text"
+                          value={valor.toFixed(1).replace(".", ",")}
                           onChange={(e) => onSetNota(jurado, cat, sub, e.target.value)}
-                          className="h-8 px-1 text-center font-mono text-xs font-bold"
+                          className={`h-8 px-1 text-center font-mono text-xs font-bold ${
+                            isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
+                          }`}
                           disabled={busy}
                         />
                         <Button

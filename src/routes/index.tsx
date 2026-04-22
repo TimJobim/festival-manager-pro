@@ -119,7 +119,7 @@ function Dashboard() {
               className="h-12 w-12 logo-shadow"
             />
             <div>
-              <h1 className="font-display text-2xl font-black text-outline-white">SARE</h1>
+              <h1 className="font-display text-2xl font-black text-white">SARE</h1>
               <p className="text-xs font-semibold text-white/90">
                 Sistema de Apuração de Resultados
               </p>

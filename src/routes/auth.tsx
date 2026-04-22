@@ -99,7 +99,7 @@ function AuthPage() {
             transition={{ delay: 0.2, type: "spring" }}
             className="mx-auto mb-3 h-32 w-auto logo-shadow"
           />
-          <h1 className="font-display text-4xl font-black text-outline-white">SARE</h1>
+          <h1 className="font-display text-4xl font-black text-white">SARE</h1>
           <p className="mt-1 text-sm font-semibold text-white/90">
             Sistema de Apuração de Resultados
           </p>

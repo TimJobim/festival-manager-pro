@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -9,16 +9,37 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CATEGORIAS, construirEspelho, type Nota } from "@/lib/fequajuce";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { CATEGORIAS, construirEspelho, processarRanking, type Nota, type Penalidade } from "@/lib/fequajuce";
 
 export function AbaConferencia({
   notas,
   jurados,
+  penalidades,
 }: {
   notas: Nota[];
   jurados: string[];
+  penalidades: Penalidade[];
 }) {
   const espelho = useMemo(() => construirEspelho(notas, jurados), [notas, jurados]);
+  const [categoriaAtiva, setCategoriaAtiva] = useState(CATEGORIAS[0]);
+  const [quadrilhaSelecionada, setQuadrilhaSelecionada] = useState<string>("total");
+
+  // Obter rankings para ordenar as quadrilhas
+  const rankings = useMemo(() => {
+    const r: Record<string, ReturnType<typeof processarRanking>> = {};
+    for (const c of CATEGORIAS) {
+      r[c] = processarRanking(espelho, c, penalidades);
+    }
+    return r;
+  }, [espelho, penalidades]);
 
   if (notas.length === 0) {
     return (
@@ -33,14 +54,10 @@ export function AbaConferencia({
   return (
     <div className="space-y-4">
       <Card className="border-primary/20 bg-card p-6">
-        <h2 className="font-display text-2xl font-bold">Conferência (Espelho)</h2>
-        <p className="text-sm text-muted-foreground">
-          A coluna <strong>Total</strong> (em destaque) é o valor que entra na
-          classificação. As menores notas descartadas aparecem riscadas.
-        </p>
+        <h2 className="font-display text-2xl font-bold">Conferência</h2>
       </Card>
 
-      <Tabs defaultValue={CATEGORIAS[0]}>
+      <Tabs value={categoriaAtiva} onValueChange={setCategoriaAtiva} className="w-full">
         <TabsList className="flex w-full flex-wrap gap-1 bg-secondary/50 p-1">
           {CATEGORIAS.map((c) => (
             <TabsTrigger key={c} value={c} className="flex-1">
@@ -51,14 +68,41 @@ export function AbaConferencia({
         {CATEGORIAS.map((c) => {
           const linhas = espelho.filter((l) => l.categoria === c);
           const grupos = Array.from(new Set(linhas.map((l) => l.grupo))).sort();
+          
+          // Se "total" estiver selecionado, ordenar pela classificação
+          const gruposOrdenados = quadrilhaSelecionada === "total" && rankings[c]
+            ? rankings[c]
+                .filter(r => grupos.includes(r.quadrilha))
+                .map(r => r.quadrilha)
+            : quadrilhaSelecionada === "total"
+            ? grupos
+            : [quadrilhaSelecionada].filter(g => grupos.includes(g));
+
           return (
             <TabsContent key={c} value={c} className="space-y-4">
-              {grupos.length === 0 ? (
+              <Card className="border-primary/20 bg-card p-4">
+                <Label className="text-xs">Visualizar</Label>
+                <Select value={quadrilhaSelecionada} onValueChange={setQuadrilhaSelecionada}>
+                  <SelectTrigger className="w-full sm:w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="total">Total (Todas as Quadrilhas)</SelectItem>
+                    {grupos.map((g) => (
+                      <SelectItem key={g} value={g}>
+                        {g}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Card>
+
+              {gruposOrdenados.length === 0 ? (
                 <Card className="border-primary/20 bg-card p-6 text-center text-muted-foreground">
                   Sem notas em {c}.
                 </Card>
               ) : (
-                grupos.map((g) => {
+                gruposOrdenados.map((g) => {
                   const linhasG = linhas.filter((l) => l.grupo === g);
                   const totalV = linhasG.reduce((a, b) => a + b.somaValida, 0);
                   const totalB = linhasG.reduce((a, b) => a + b.somaBruta, 0);

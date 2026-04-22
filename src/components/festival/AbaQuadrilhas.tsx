@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, Trash2, Users, Pencil, Save, X } from "lucide-react";
 import type { Quadrilha } from "@/hooks/useFestivalData";
-import { formatDateBR } from "@/lib/fequajuce";
+import { formatDateBR, getQuadrilhaBaseNome, getQuadrilhaLabel } from "@/lib/fequajuce";
 
 export function AbaQuadrilhas({
   festivalId,
@@ -41,16 +41,11 @@ export function AbaQuadrilhas({
   const [eCidade, setECidade] = useState("");
   const [eData, setEData] = useState("");
 
-  // Identificador único = "Nome - Cidade" (já que pode haver grupos com mesmo nome)
-  function rotuloUnico(nm: string, cd: string) {
-    return `${nm.trim()} - ${cd.trim()}`;
-  }
-
   async function adicionar(e: React.FormEvent) {
     e.preventDefault();
     if (!nome.trim()) return;
     const cid = (cidade.trim() || cidadePadrao).trim();
-    const novoRotulo = rotuloUnico(nome, cid);
+    const novoRotulo = getQuadrilhaLabel({ nome, cidade: cid });
 
     if (quadrilhas.some((q) => q.nome === novoRotulo)) {
       toast.error("Já existe uma quadrilha com esse nome e cidade.");
@@ -75,9 +70,7 @@ export function AbaQuadrilhas({
 
   function iniciarEdicao(q: Quadrilha) {
     setEditId(q.id);
-    // tentar separar nome puro do rótulo
-    const partes = q.nome.split(" - ");
-    setENome(partes.length > 1 ? partes.slice(0, -1).join(" - ") : q.nome);
+    setENome(getQuadrilhaBaseNome(q.nome, q.cidade));
     setECidade(q.cidade);
     setEData(q.data_apresentacao);
   }
@@ -87,7 +80,7 @@ export function AbaQuadrilhas({
       toast.error("Nome e cidade são obrigatórios");
       return;
     }
-    const novoRotulo = rotuloUnico(eNome, eCidade);
+    const novoRotulo = getQuadrilhaLabel({ nome: eNome, cidade: eCidade });
 
     if (
       novoRotulo !== qOriginal.nome &&

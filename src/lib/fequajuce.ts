@@ -369,3 +369,20 @@ export function formatDateBR(d: string | Date): string {
 export function dateToISO(d: Date): string {
   return d.toISOString().split("T")[0];
 }
+
+export function getQuadrilhaBaseNome(nome: string, cidade: string): string {
+  const nomeLimpo = nome.trim();
+  const cidadeLimpa = cidade.trim();
+  if (!cidadeLimpa) return nomeLimpo;
+
+  const sufixo = ` - ${cidadeLimpa}`;
+  return nomeLimpo.endsWith(sufixo)
+    ? nomeLimpo.slice(0, -sufixo.length).trim()
+    : nomeLimpo;
+}
+
+export function getQuadrilhaLabel({ nome, cidade }: { nome: string; cidade: string }): string {
+  const base = getQuadrilhaBaseNome(nome, cidade);
+  const cidadeLimpa = cidade.trim();
+  return cidadeLimpa ? `${base} - ${cidadeLimpa}` : base;
+}

@@ -9,10 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Accordion } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save } from "lucide-react";
 import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { LancamentoAvaliadorAccordion } from "@/components/festival/LancamentoAvaliadorAccordion";
@@ -100,7 +101,9 @@ export function AbaLancamento({
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
   const [busy, setBusy] = useState<string | null>(null);
+  const [busyPenalidade, setBusyPenalidade] = useState(false);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const [dirtyPenalidade, setDirtyPenalidade] = useState(false);
   const [salvosNoGrupo, setSalvosNoGrupo] = useState<Set<string>>(new Set());
   const grupoCarregado = useRef<string>("");
 
@@ -120,6 +123,7 @@ export function AbaLancamento({
     setValores(montarValoresGrupo(grupo, jurados, notas));
     setDirty(new Set());
     setSalvosNoGrupo(getJuradosCompletos(grupo, jurados, notas));
+    setDirtyPenalidade(false);
 
     const penalidadeGrupo = penalidades.find((item) => item.grupo === grupo);
     setPenalidade(penalidadeGrupo ? String(penalidadeGrupo.pontos) : "0");
@@ -190,7 +194,9 @@ export function AbaLancamento({
 
   const setNotaDireto = useCallback(
     (jurado: string, categoria: string, subcategoria: string, valor: string) => {
-      const numero = parseFloat(valor);
+      // Aceita tanto virgula como ponto como separador decimal
+      const numeroString = valor.replace(",", ".");
+      const numero = parseFloat(numeroString);
       setValores((anterior) => ({
         ...anterior,
         [jurado]: {
@@ -248,33 +254,6 @@ export function AbaLancamento({
       return;
     }
 
-    const { error: deletePenalidadeError } = await supabase
-      .from("penalidades")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("grupo", grupo);
-
-    if (deletePenalidadeError) {
-      setBusy(null);
-      toast.error(deletePenalidadeError.message);
-      return;
-    }
-
-    const pontosPenalidade = parseFloat(penalidade) || 0;
-    if (pontosPenalidade > 0) {
-      const { error: insertPenalidadeError } = await supabase.from("penalidades").insert({
-        festival_id: festivalId,
-        grupo,
-        pontos: pontosPenalidade,
-      });
-
-      if (insertPenalidadeError) {
-        setBusy(null);
-        toast.error(insertPenalidadeError.message);
-        return;
-      }
-    }
-
     const juradosSalvosAtualizados = new Set(salvosNoGrupo);
     juradosSalvosAtualizados.add(jurado);
 
@@ -307,6 +286,47 @@ export function AbaLancamento({
     }
 
     toast.success(`Notas de ${jurado} salvas em \"${grupoAtual}\".`);
+  }
+
+  async function salvarPenalidade() {
+    if (!grupo) {
+      toast.error("Selecione uma quadrilha");
+      return;
+    }
+
+    setBusyPenalidade(true);
+
+    const { error: deletePenalidadeError } = await supabase
+      .from("penalidades")
+      .delete()
+      .eq("festival_id", festivalId)
+      .eq("grupo", grupo);
+
+    if (deletePenalidadeError) {
+      setBusyPenalidade(false);
+      toast.error(deletePenalidadeError.message);
+      return;
+    }
+
+    const pontosPenalidade = parseFloat(penalidade) || 0;
+    if (pontosPenalidade > 0) {
+      const { error: insertPenalidadeError } = await supabase.from("penalidades").insert({
+        festival_id: festivalId,
+        grupo,
+        pontos: pontosPenalidade,
+      });
+
+      if (insertPenalidadeError) {
+        setBusyPenalidade(false);
+        toast.error(insertPenalidadeError.message);
+        return;
+      }
+    }
+
+    setDirtyPenalidade(false);
+    setBusyPenalidade(false);
+    await onChange();
+    toast.success(`Penalidade do grupo \"${grupo}\" salva.`);
   }
 
   function trocarGrupo(novoGrupo: string) {
@@ -371,24 +391,64 @@ export function AbaLancamento({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-primary/15 bg-secondary/30 p-3">
-          <div className="min-w-[180px] flex-1">
-            <Label className="text-xs">Penalidade do grupo (pontos a deduzir de Quadrilha)</Label>
-            <Input
-              type="number"
-              step="0.1"
-              min="0"
-              value={penalidade}
-              onChange={(e) => {
-                setPenalidade(e.target.value);
-                setDirty(new Set(jurados));
-                setSalvosNoGrupo(new Set());
-              }}
-            />
+        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-primary/15 bg-secondary/30 p-4">
+          <div>
+            <Label className="text-xs">Penalidade do grupo (pontos a deduzir)</Label>
+            <div className="flex items-center gap-2 mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => {
+                  const novoValor = Math.max(0, parseFloat(penalidade) - 0.5);
+                  setPenalidade(novoValor.toFixed(1));
+                  setDirtyPenalidade(true);
+                }}
+                disabled={busyPenalidade || parseFloat(penalidade) <= 0}
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </Button>
+              <Input
+                type="number"
+                step="0.5"
+                min="0"
+                value={penalidade}
+                onChange={(e) => {
+                  setPenalidade(e.target.value);
+                  setDirtyPenalidade(true);
+                }}
+                className="w-20 h-8 px-1 text-center font-mono font-bold"
+                disabled={busyPenalidade}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => {
+                  const novoValor = parseFloat(penalidade) + 0.5;
+                  setPenalidade(novoValor.toFixed(1));
+                  setDirtyPenalidade(true);
+                }}
+                disabled={busyPenalidade}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                onClick={salvarPenalidade}
+                disabled={busyPenalidade || !dirtyPenalidade}
+                variant={dirtyPenalidade ? "default" : "outline"}
+                size="sm"
+              >
+                <Save className="mr-1 h-3 w-3" />
+                {busyPenalidade ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
           </div>
-          <p className="flex-1 text-xs text-muted-foreground">
-            A penalidade é reaplicada quando qualquer avaliador deste grupo for salvo.
-          </p>
+          {dirtyPenalidade && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">Alterações não salvas</p>
+          )}
         </div>
       </Card>
 
@@ -438,6 +498,16 @@ export function AbaLancamento({
           </p>
         </Card>
       )}
+
+      <div className="flex justify-center pt-4">
+        <Button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="bg-gradient-primary"
+        >
+          <ArrowUp className="mr-2 h-4 w-4" />
+          Voltar ao topo
+        </Button>
+      </div>
     </div>
   );
 }

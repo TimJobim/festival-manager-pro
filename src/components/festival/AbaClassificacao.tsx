@@ -187,9 +187,6 @@ function RankingDetalhado({
                 <TableRow key={r.quadrilha} className={cor}>
                   <TableCell className="text-center">
                     {r.posicao}
-                    {r.posicao === 1 && r.posicao <= podio && " 🥇"}
-                    {r.posicao === 2 && isQuadrilha && " 🥈"}
-                    {r.posicao === 3 && isQuadrilha && " 🥉"}
                   </TableCell>
                   <TableCell className="font-medium">{r.quadrilha}</TableCell>
                   <TableCell className="bg-gold/20 text-right font-mono font-bold">

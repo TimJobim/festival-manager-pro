@@ -86,7 +86,7 @@ function FestivalPainel() {
     { value: "classificacao", label: "Classificação", icon: ListOrdered },
   ];
 
-  const responsavel = festival.presidente?.trim() || profile?.nome || user?.email || "";
+  const presidente = festival.presidente?.trim() || profile?.nome || user?.email || "";
 
   return (
     <div className="min-h-screen bg-background">
@@ -110,9 +110,9 @@ function FestivalPainel() {
               <p className="text-sm font-semibold text-white">
                 {festival.cidade} · Categoria {festival.categoria}
               </p>
-              {responsavel && (
+              {presidente && (
                 <p className="text-xs text-white/85">
-                  Responsável: <strong>{responsavel}</strong>
+                  Presidente de Mesa: <strong>{presidente}</strong>
                 </p>
               )}
             </div>

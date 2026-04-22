@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Save, Minus, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Save, Minus, Plus, AlertCircle, CheckCircle2, SaveAll } from "lucide-react";
 import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 
@@ -46,12 +46,20 @@ export function AbaLancamento({
   onChange: () => void;
 }) {
   const [grupo, setGrupo] = useState<string>("");
+  const [juradoAtivo, setJuradoAtivo] = useState<string>("");
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
-  const [busy, setBusy] = useState<string | null>(null); // qual jurado está salvando
+  const [busy, setBusy] = useState<string | null>(null);
 
-  // Inicializa o grupo apenas uma vez (ao montar) ou se o atual desaparecer.
-  // NÃO depende de `quadrilhas` para evitar reset ao recarregar dados.
+  // Marca quais jurados foram modificados localmente (cache pendente).
+  // Quando salvamos, esses jurados são removidos do "dirty" set.
+  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  // Guarda o grupo que carregamos por último — só recarregamos `valores` do
+  // servidor quando o grupo realmente mudar. Isso evita o "reset" ao salvar.
+  const grupoCarregado = useRef<string>("");
+
+  // Inicializa o grupo apenas uma vez. NÃO depende de `quadrilhas` para evitar
+  // reset ao recarregar dados via onChange.
   useEffect(() => {
     if (quadrilhas.length === 0) return;
     setGrupo((atual) => {
@@ -60,8 +68,20 @@ export function AbaLancamento({
     });
   }, [quadrilhas]);
 
-  // Carrega notas existentes para todos jurados x categorias x subs (default 10)
+  // Inicializa avaliador ativo apenas uma vez.
   useEffect(() => {
+    if (jurados.length === 0) return;
+    setJuradoAtivo((atual) => (atual && jurados.includes(atual) ? atual : jurados[0]));
+  }, [jurados]);
+
+  // Carrega notas do servidor APENAS quando o grupo muda (ou na primeira vez).
+  // Não recarrega quando `notas` é atualizado pelo onChange — assim o cache local
+  // do avaliador atual permanece intacto.
+  useEffect(() => {
+    if (!grupo || jurados.length === 0) return;
+    if (grupoCarregado.current === grupo) return;
+    grupoCarregado.current = grupo;
+
     const novo: Valores = {};
     for (const j of jurados) {
       novo[j] = {};
@@ -80,18 +100,19 @@ export function AbaLancamento({
       }
     }
     setValores(novo);
+    setDirty(new Set());
 
     const pen = penalidades.find((p) => p.grupo === grupo);
     setPenalidade(pen ? String(pen.pontos) : "0");
   }, [grupo, jurados, notas, penalidades]);
 
   const faltantes = useMemo(() => {
-    const out: { grupo: string; categoria: string; jurado: string; subs: string[] }[] = [];
+    const out: { grupo: string; categoria: string; jurado: string }[] = [];
     for (const q of quadrilhas) {
       for (const c of CATEGORIAS) {
         const subsC = ORDEM_SUBQUESITOS[c];
         for (const j of jurados) {
-          const faltando = subsC.filter(
+          const algumFaltando = subsC.some(
             (s) =>
               !notas.some(
                 (n) =>
@@ -101,14 +122,22 @@ export function AbaLancamento({
                   n.jurado === j
               )
           );
-          if (faltando.length > 0) {
-            out.push({ grupo: q.nome, categoria: c, jurado: j, subs: faltando });
+          if (algumFaltando) {
+            out.push({ grupo: q.nome, categoria: c, jurado: j });
           }
         }
       }
     }
     return out;
   }, [quadrilhas, notas, jurados]);
+
+  const marcarDirty = (jurado: string) =>
+    setDirty((prev) => {
+      if (prev.has(jurado)) return prev;
+      const n = new Set(prev);
+      n.add(jurado);
+      return n;
+    });
 
   const ajustar = useCallback(
     (jurado: string, cat: string, sub: string, delta: number) => {
@@ -122,6 +151,7 @@ export function AbaLancamento({
           },
         },
       }));
+      marcarDirty(jurado);
     },
     []
   );
@@ -139,19 +169,21 @@ export function AbaLancamento({
           },
         },
       }));
+      marcarDirty(jurado);
     },
     []
   );
 
-  // Salva apenas as notas de um avaliador (todos quesitos x subquesitos) + penalidade do grupo
-  async function salvarAvaliador(jurado: string) {
+  // Salva um único avaliador (substitui as notas dele para o grupo) +
+  // sempre regrava a penalidade do grupo. NÃO dispara reload — mantemos o cache
+  // local intacto para que o presidente continue na mesma tela.
+  async function salvarAvaliador(jurado: string, opts?: { silencioso?: boolean }) {
     if (!grupo) {
       toast.error("Selecione uma quadrilha");
-      return;
+      return false;
     }
-    setBusy(jurado);
+    if (!opts?.silencioso) setBusy(jurado);
 
-    // Apaga apenas as notas desse jurado para esse grupo (todas categorias)
     await supabase
       .from("notas")
       .delete()
@@ -174,7 +206,7 @@ export function AbaLancamento({
     }
     const { error } = await supabase.from("notas").insert(inserts);
 
-    // Penalidade aplicada apenas uma vez por grupo (não por jurado)
+    // Penalidade do grupo (regravada sempre)
     const pen = parseFloat(penalidade) || 0;
     await supabase
       .from("penalidades")
@@ -189,15 +221,54 @@ export function AbaLancamento({
       });
     }
 
-    setBusy(null);
+    if (!opts?.silencioso) setBusy(null);
+
     if (error) {
       toast.error(error.message);
-      return;
+      return false;
     }
-    
-    toast.success(`Notas de ${jurado} salvas para "${grupo}"`);
-    
-    // Sincronizar dados sem resetar o grupo selecionado
+
+    // limpa o "dirty" desse jurado
+    setDirty((prev) => {
+      if (!prev.has(jurado)) return prev;
+      const n = new Set(prev);
+      n.delete(jurado);
+      return n;
+    });
+
+    if (!opts?.silencioso) toast.success(`Notas de ${jurado} salvas em "${grupo}"`);
+    return true;
+  }
+
+  // Salva todos os avaliadores de uma vez (atalho do último avaliador).
+  async function salvarTodos() {
+    if (!grupo) return;
+    setBusy("__todos__");
+    let okCount = 0;
+    for (const j of jurados) {
+      const ok = await salvarAvaliador(j, { silencioso: true });
+      if (ok) okCount++;
+    }
+    setBusy(null);
+    if (okCount === jurados.length) {
+      toast.success(`Todos os ${jurados.length} avaliadores salvos em "${grupo}"`);
+    } else {
+      toast.warning(`Salvos ${okCount}/${jurados.length} avaliadores`);
+    }
+    // Sincroniza dados do app só agora — sem alterar grupo/avaliador atuais.
+    onChange();
+  }
+
+  // Quando o presidente troca de grupo manualmente, sincroniza o servidor
+  // para refletir o que ele acabou de salvar nas demais telas.
+  function trocarGrupo(novoGrupo: string) {
+    if (dirty.size > 0) {
+      const ok = confirm(
+        `Há ${dirty.size} avaliador(es) com notas não salvas em "${grupo}". Trocar de grupo mesmo assim?`
+      );
+      if (!ok) return;
+    }
+    setGrupo(novoGrupo);
     onChange();
   }
 
@@ -220,6 +291,8 @@ export function AbaLancamento({
     );
   }
 
+  const ultimoJurado = jurados[jurados.length - 1];
+
   return (
     <div className="space-y-4">
       <Card className="border-primary/20 bg-card p-4 sm:p-6">
@@ -227,13 +300,13 @@ export function AbaLancamento({
           <div className="flex-1">
             <h2 className="font-display text-2xl font-bold">Lançamento de Notas</h2>
             <p className="text-xs text-muted-foreground">
-              Pegue a planilha de cada avaliador, selecione a aba dele e ajuste somente
-              os quesitos diferentes de 10. Salve antes de mudar de avaliador.
+              Ajuste apenas as notas diferentes de 10. As notas ficam em cache local —
+              salve cada avaliador (ou todos de uma vez no último) antes de trocar de grupo.
             </p>
           </div>
           <div className="min-w-[260px]">
             <Label className="text-xs">Quadrilha</Label>
-            <Select value={grupo} onValueChange={setGrupo}>
+            <Select value={grupo} onValueChange={trocarGrupo}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -257,7 +330,11 @@ export function AbaLancamento({
               step="0.1"
               min="0"
               value={penalidade}
-              onChange={(e) => setPenalidade(e.target.value)}
+              onChange={(e) => {
+                setPenalidade(e.target.value);
+                // marca todos como dirty para forçar regravação da penalidade
+                setDirty(new Set(jurados));
+              }}
             />
           </div>
           <p className="flex-1 text-xs text-muted-foreground">
@@ -265,12 +342,13 @@ export function AbaLancamento({
           </p>
         </div>
 
-        {/* Micro-abas por avaliador */}
-        <Tabs defaultValue={jurados[0]} className="mt-5">
+        {/* Micro-abas por avaliador (controlado para não resetar) */}
+        <Tabs value={juradoAtivo} onValueChange={setJuradoAtivo} className="mt-5">
           <TabsList className="flex w-full flex-wrap justify-start gap-1 bg-secondary/40 p-1">
             {jurados.map((j) => (
               <TabsTrigger key={j} value={j} className="text-xs sm:text-sm">
                 {j}
+                {dirty.has(j) && <span className="ml-1 text-amber-600">●</span>}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -340,7 +418,7 @@ export function AbaLancamento({
                   ))}
                 </div>
 
-                <div className="mt-4 flex justify-end">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <Button
                     onClick={() => salvarAvaliador(j)}
                     disabled={busy !== null}
@@ -349,6 +427,20 @@ export function AbaLancamento({
                     <Save className="mr-2 h-4 w-4" />
                     {busy === j ? "Salvando..." : `Salvar Notas - ${j}`}
                   </Button>
+
+                  {/* Atalho exclusivo do último avaliador */}
+                  {j === ultimoJurado && jurados.length > 1 && (
+                    <Button
+                      onClick={salvarTodos}
+                      disabled={busy !== null}
+                      variant="secondary"
+                    >
+                      <SaveAll className="mr-2 h-4 w-4" />
+                      {busy === "__todos__"
+                        ? "Salvando todos..."
+                        : `Salvar TODOS os ${jurados.length} avaliadores`}
+                    </Button>
+                  )}
                 </div>
               </div>
             </TabsContent>

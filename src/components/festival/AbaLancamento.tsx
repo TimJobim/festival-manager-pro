@@ -50,17 +50,14 @@ export function AbaLancamento({
   const [penalidade, setPenalidade] = useState<string>("0");
   const [busy, setBusy] = useState<string | null>(null); // qual jurado está salvando
 
+  // Inicializa o grupo apenas uma vez (ao montar) ou se o atual desaparecer.
+  // NÃO depende de `quadrilhas` para evitar reset ao recarregar dados.
   useEffect(() => {
-    // Se grupo não está setado, usa o primeiro
-    if (!grupo && quadrilhas.length > 0) {
-      setGrupo(quadrilhas[0].nome);
-    } else if (grupo && quadrilhas.length > 0) {
-      // Valida se o grupo selecionado ainda existe nas quadrilhas
-      const grupoExiste = quadrilhas.some((q) => q.nome === grupo);
-      if (!grupoExiste && quadrilhas[0]) {
-        setGrupo(quadrilhas[0].nome);
-      }
-    }
+    if (quadrilhas.length === 0) return;
+    setGrupo((atual) => {
+      if (atual && quadrilhas.some((q) => q.nome === atual)) return atual;
+      return quadrilhas[0].nome;
+    });
   }, [quadrilhas]);
 
   // Carrega notas existentes para todos jurados x categorias x subs (default 10)

@@ -7,10 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import sareLogo from "@/brand/sare-logo.png";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -119,9 +119,9 @@ function AuthPage() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
-            className="mx-auto mb-3 flex h-32 w-32 items-center justify-center rounded-full bg-gold/20 logo-shadow"
+            className="mx-auto mb-3 flex h-36 w-36 items-center justify-center"
           >
-            <Sparkles className="h-16 w-16 text-gold" />
+            <img src={sareLogo} alt="SARE" className="h-full w-full object-contain drop-shadow-2xl" />
           </motion.div>
           <h1 className="font-arial text-4xl text-white">SARE</h1>
           <p className="mt-1 text-sm font-semibold text-white/90">

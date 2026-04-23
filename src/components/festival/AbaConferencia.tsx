@@ -54,6 +54,10 @@ export function AbaConferencia({
   return (
     <div className="space-y-4">
       <Card className="border-primary/20 bg-card p-6">
+        <h2 className="font-display text-2xl font-bold">Conferência de Notas</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Confira o espelho consolidado de todas as notas lançadas, por categoria e quadrilha.
+        </p>
       </Card>
 
       <Tabs value={categoriaAtiva} onValueChange={setCategoriaAtiva} className="w-full">

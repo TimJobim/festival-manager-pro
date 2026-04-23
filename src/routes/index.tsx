@@ -136,6 +136,18 @@ function Dashboard() {
                 </span>
               )}
             </div>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="border-gold/60 bg-transparent text-gold hover:bg-gold/10 hover:text-gold"
+              >
+                <Link to="/admin">
+                  <Shield className="mr-2 h-4 w-4" /> Admin
+                </Link>
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"

@@ -309,14 +309,15 @@ export function processarRanking(
   const indices = dados.map((_, i) => i);
   indices.sort((a, b) => compararPorCriterios(criteriosVals, a, b));
 
-  // Posição (com mesma posição se totalmente empatados em todos os critérios)
+  // Posição com ranking DENSO: empates compartilham posição,
+  // próximo distinto recebe posição + 1 (ex: 1, 1, 2, 3 — sem pular números)
   const ordenados: RankingLinha[] = [];
   let pos = 0;
   let lastTuple = "";
-  indices.forEach((idx, ord) => {
+  indices.forEach((idx) => {
     const tuple = criteriosVals.map((arr) => arr[idx]).join("|");
     if (tuple !== lastTuple) {
-      pos = ord + 1;
+      pos = pos + 1;
       lastTuple = tuple;
     }
     ordenados.push({ ...dados[idx], posicao: pos });

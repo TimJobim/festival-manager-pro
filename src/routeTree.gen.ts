@@ -13,7 +13,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as FestivalIdRouteImport } from './routes/festival.$id'
+import { Route as FestivalSlugRouteImport } from './routes/festival.$slug'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -35,9 +35,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FestivalIdRoute = FestivalIdRouteImport.update({
-  id: '/festival/$id',
-  path: '/festival/$id',
+const FestivalSlugRoute = FestivalSlugRouteImport.update({
+  id: '/festival/$slug',
+  path: '/festival/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -46,14 +46,14 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/festival/$id': typeof FestivalIdRoute
+  '/festival/$slug': typeof FestivalSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/festival/$id': typeof FestivalIdRoute
+  '/festival/$slug': typeof FestivalSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,20 +61,20 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/festival/$id': typeof FestivalIdRoute
+  '/festival/$slug': typeof FestivalSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/auth' | '/reset-password' | '/festival/$id'
+  fullPaths: '/' | '/admin' | '/auth' | '/reset-password' | '/festival/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/reset-password' | '/festival/$id'
+  to: '/' | '/admin' | '/auth' | '/reset-password' | '/festival/$slug'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/auth'
     | '/reset-password'
-    | '/festival/$id'
+    | '/festival/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -82,7 +82,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  FestivalIdRoute: typeof FestivalIdRoute
+  FestivalSlugRoute: typeof FestivalSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -115,11 +115,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/festival/$id': {
-      id: '/festival/$id'
-      path: '/festival/$id'
-      fullPath: '/festival/$id'
-      preLoaderRoute: typeof FestivalIdRouteImport
+    '/festival/$slug': {
+      id: '/festival/$slug'
+      path: '/festival/$slug'
+      fullPath: '/festival/$slug'
+      preLoaderRoute: typeof FestivalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -130,7 +130,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  FestivalIdRoute: FestivalIdRoute,
+  FestivalSlugRoute: FestivalSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

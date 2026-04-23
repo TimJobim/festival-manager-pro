@@ -26,7 +26,7 @@ export type Quadrilha = {
   data_apresentacao: string;
 };
 
-export function useFestivalData(festivalId: string) {
+export function useFestivalData(slug: string) {
   const [festival, setFestival] = useState<Festival | null>(null);
   const [quadrilhas, setQuadrilhas] = useState<Quadrilha[]>([]);
   const [notas, setNotas] = useState<Nota[]>([]);
@@ -35,24 +35,34 @@ export function useFestivalData(festivalId: string) {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [{ data: f, error: fe }, { data: q }, { data: n }, { data: p }] =
-      await Promise.all([
-        supabase.from("festivais").select("*").eq("id", festivalId).maybeSingle(),
-        supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("nome"),
-        supabase.from("notas").select("*").eq("festival_id", festivalId),
-        supabase.from("penalidades").select("*").eq("festival_id", festivalId),
-      ]);
+    // 1. Fetch festival by slug
+    const { data: f, error: fe } = await supabase
+      .from("festivais")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle();
+
     if (fe || !f) {
       setError(fe?.message ?? "Festival não encontrado");
       setLoading(false);
       return;
     }
+
+    const festivalId = f.id;
+
+    // 2. Fetch related data using the festival's UUID
+    const [{ data: q }, { data: n }, { data: p }] = await Promise.all([
+      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("nome"),
+      supabase.from("notas").select("*").eq("festival_id", festivalId),
+      supabase.from("penalidades").select("*").eq("festival_id", festivalId),
+    ]);
+
     setFestival(f as Festival);
     setQuadrilhas((q ?? []) as Quadrilha[]);
     setNotas((n ?? []) as Nota[]);
     setPenalidades((p ?? []) as Penalidade[]);
     setLoading(false);
-  }, [festivalId]);
+  }, [slug]);
 
   useEffect(() => {
     reload();

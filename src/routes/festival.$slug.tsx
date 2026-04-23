@@ -22,7 +22,7 @@ import { SareFooter } from "@/components/SareFooter";
 
 type SearchParams = { tab?: string };
 
-export const Route = createFileRoute("/festival/$id")({
+export const Route = createFileRoute("/festival/$slug")({
   component: FestivalPainel,
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/festival/$id")({
 });
 
 function FestivalPainel() {
-  const { id } = Route.useParams();
-  const { tab } = useSearch({ from: "/festival/$id" });
-  const navigate = useNavigate({ from: "/festival/$id" });
+  const { slug } = Route.useParams();
+  const { tab } = useSearch({ from: "/festival/$slug" });
+  const navigate = useNavigate({ from: "/festival/$slug" });
   const { user, profile, loading: authLoading } = useAuth();
   const {
     festival,
@@ -43,7 +43,7 @@ function FestivalPainel() {
     loading,
     error,
     reload,
-  } = useFestivalData(id);
+  } = useFestivalData(slug);
 
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/auth" });

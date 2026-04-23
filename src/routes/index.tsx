@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { Plus, LogOut, Calendar, MapPin, Shield } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
-
+import { generateSlug } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -75,11 +75,13 @@ function Dashboard() {
     if (!user) return;
     setBusy(true);
     const hoje = new Date().toISOString().split("T")[0];
+    const slug = generateSlug(novoNome) + "-" + Math.random().toString(36).substring(2, 6);
     const { data, error } = await supabase
       .from("festivais")
       .insert({
         user_id: user.id,
         nome: novoNome,
+        slug: slug,
         cidade: novaCidade,
         categoria: novaCat,
         data_inicio: hoje,
@@ -96,7 +98,7 @@ function Dashboard() {
       setNovoOpen(false);
       setNovoNome("");
       setNovaCidade("");
-      navigate({ to: "/festival/$id", params: { id: data.id } });
+      navigate({ to: "/festival/$slug", params: { slug: data.slug } });
     }
   }
 
@@ -257,8 +259,8 @@ function Dashboard() {
                 transition={{ delay: idx * 0.05 }}
               >
                 <Link
-                  to="/festival/$id"
-                  params={{ id: f.id }}
+                  to="/festival/$slug"
+                  params={{ slug: f.slug }}
                   className="block"
                 >
                   <Card className="group h-full overflow-hidden border-border/60 bg-gradient-card p-0 shadow-soft transition-all hover:-translate-y-1 hover:border-gold/40 hover:shadow-elegant">

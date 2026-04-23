@@ -22,7 +22,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
 

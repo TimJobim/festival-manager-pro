@@ -269,12 +269,21 @@ export function AbaLancamento({
 
     setBusy(null);
 
+    const todosSalvos = jurados.every((j) => juradosSalvosAtualizados.has(j));
+
     if (todosSalvos) {
-      toast.success(`Todos os avaliadores de \"${grupoAtual}\" foram salvos.`);
+      toast.success(`Todos os avaliadores de "${grupo}" foram salvos.`);
+      // Avança automaticamente para o próximo grupo
+      const proximoGrupo = getProximoGrupo(quadrilhas, grupo);
+      if (proximoGrupo) {
+        grupoCarregado.current = "";
+        setGrupo(proximoGrupo);
+        toast.info(`Avançando para "${proximoGrupo}"`);
+      }
       return;
     }
 
-    toast.success(`Notas de ${jurado} salvas em \"${grupoAtual}\".`);
+    toast.success(`Notas de ${jurado} salvas em "${grupo}".`);
   }
 
   async function salvarPenalidade() {

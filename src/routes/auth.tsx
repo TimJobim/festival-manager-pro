@@ -230,6 +230,9 @@ function AuthPage() {
         <p className="mt-6 text-center text-xs text-white/70">
           Federação de Quadrilhas Juninas do Ceará — FEQUAJUCE
         </p>
+        <p className="mt-2 text-center text-[11px] text-white/60">
+          Desenvolvido por Helyson Lucas Bezerra Braz · Suporte (88) 99910-3175
+        </p>
       </motion.div>
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>

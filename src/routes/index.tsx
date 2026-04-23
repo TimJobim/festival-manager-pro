@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { Plus, LogOut, Calendar, MapPin } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
-import { SareFooter } from "@/components/SareFooter";
+
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -285,7 +285,7 @@ function Dashboard() {
         )}
       </main>
 
-      <SareFooter />
+      
     </div>
   );
 }

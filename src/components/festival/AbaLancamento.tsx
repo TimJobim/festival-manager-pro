@@ -273,13 +273,6 @@ export function AbaLancamento({
 
     if (todosSalvos) {
       toast.success(`Todos os avaliadores de "${grupo}" foram salvos.`);
-      // Avança automaticamente para o próximo grupo
-      const proximoGrupo = getProximoGrupo(quadrilhas, grupo);
-      if (proximoGrupo) {
-        grupoCarregado.current = "";
-        setGrupo(proximoGrupo);
-        toast.info(`Avançando para "${proximoGrupo}"`);
-      }
       return;
     }
 

@@ -31,7 +31,7 @@ export function AbaQuadrilhas({
   onChange: () => void;
 }) {
   const [nome, setNome] = useState("");
-  const [cidade, setCidade] = useState(cidadePadrao);
+  const [cidade, setCidade] = useState("");
   const [data, setData] = useState(dataPadrao);
   const [busy, setBusy] = useState(false);
 

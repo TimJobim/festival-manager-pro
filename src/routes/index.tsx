@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { Plus, LogOut, Calendar, MapPin } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
+import { SareFooter } from "@/components/SareFooter";
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -284,10 +285,7 @@ function Dashboard() {
         )}
       </main>
 
-      <footer className="border-t border-border bg-card/50 py-6 text-center text-xs text-muted-foreground">
-        <p>Desenvolvido por Helyson Lucas Bezerra Braz · Suporte (88) 99910-3175</p>
-        <p className="mt-1">Federação de Quadrilhas Juninas do Ceará — FEQUAJUCE © 2026</p>
-      </footer>
+      <SareFooter />
     </div>
   );
 }

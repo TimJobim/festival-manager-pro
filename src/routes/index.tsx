@@ -22,7 +22,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
 
@@ -136,6 +136,18 @@ function Dashboard() {
                 </span>
               )}
             </div>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="border-gold/60 bg-transparent text-gold hover:bg-gold/10 hover:text-gold"
+              >
+                <Link to="/admin">
+                  <Shield className="mr-2 h-4 w-4" /> Admin
+                </Link>
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"

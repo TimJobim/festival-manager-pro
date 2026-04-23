@@ -74,9 +74,6 @@ export function AbaClassificacao({
             <h2 className="font-display text-2xl font-bold flex items-center gap-2">
               <Trophy className="h-6 w-6 text-gold" /> Classificação
             </h2>
-            <p className="text-sm text-muted-foreground">
-              Apuração com regras Art. 36 / 36 P.Ú. / 37 / 38.
-            </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={baixarAuditoria}>

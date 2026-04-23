@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import logo from "@/assets/fequajuce-logo.png";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -91,15 +91,15 @@ function AuthPage() {
         className="relative z-10 w-full max-w-md"
       >
         <div className="mb-6 text-center">
-          <motion.img
-            src={logo}
-            alt="FEQUAJUCE"
+          <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
-            className="mx-auto mb-3 h-32 w-auto logo-shadow"
-          />
-          <h1 className="font-display text-4xl font-black text-white">SARE</h1>
+            className="mx-auto mb-3 flex h-32 w-32 items-center justify-center rounded-full bg-gold/20 logo-shadow"
+          >
+            <Sparkles className="h-16 w-16 text-gold" />
+          </motion.div>
+          <h1 className="font-arial text-4xl text-white">SARE</h1>
           <p className="mt-1 text-sm font-semibold text-white/90">
             Sistema de Apuração de Resultados
           </p>

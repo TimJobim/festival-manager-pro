@@ -18,6 +18,7 @@ import { AbaQuadrilhas } from "@/components/festival/AbaQuadrilhas";
 import { AbaLancamento } from "@/components/festival/AbaLancamento";
 import { AbaClassificacao } from "@/components/festival/AbaClassificacao";
 import { AbaConferencia } from "@/components/festival/AbaConferencia";
+import { SareFooter } from "@/components/SareFooter";
 
 type SearchParams = { tab?: string };
 
@@ -180,6 +181,8 @@ function FestivalPainel() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <SareFooter />
     </div>
   );
 }

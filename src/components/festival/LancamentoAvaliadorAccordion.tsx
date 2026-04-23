@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/accordion";
 import { CATEGORIAS, ORDEM_SUBQUESITOS } from "@/lib/fequajuce";
 import { CheckCircle2, Minus, Plus, Save } from "lucide-react";
-import { useState } from "react";
 
 type ValoresAvaliador = Record<string, Record<string, number>>;
 
@@ -40,31 +39,6 @@ export function LancamentoAvaliadorAccordion({
   step,
   valores,
 }: Props) {
-  const [inputValues, setInputValues] = useState<Record<string, Record<string, string>>>({});
-
-  const getInputValue = (cat: string, sub: string) => {
-    const key = `${cat}-${sub}`;
-    if (inputValues[key] !== undefined) return inputValues[key];
-    return (valores[cat]?.[sub] ?? 10).toFixed(1).replace(".", ",");
-  };
-
-  const handleInputChange = (cat: string, sub: string, value: string) => {
-    const key = `${cat}-${sub}`;
-    setInputValues(prev => ({ ...prev, [key]: value }));
-  };
-
-  const handleInputBlur = (cat: string, sub: string) => {
-    const key = `${cat}-${sub}`;
-    const value = inputValues[key];
-    if (value !== undefined) {
-      onSetNota(jurado, cat, sub, value);
-      setInputValues(prev => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-    }
-  };
   return (
     <AccordionItem
       value={jurado}
@@ -121,10 +95,12 @@ export function LancamentoAvaliadorAccordion({
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <Input
-                          type="text"
-                          value={getInputValue(cat, sub)}
-                          onChange={(e) => handleInputChange(cat, sub, e.target.value)}
-                          onBlur={() => handleInputBlur(cat, sub)}
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="10"
+                          value={valores[cat]?.[sub] ?? 10}
+                          onChange={(e) => onSetNota(jurado, cat, sub, e.target.value)}
                           className={`h-8 px-1 text-center font-mono text-xs font-bold ${
                             isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
                           }`}

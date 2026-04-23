@@ -243,7 +243,13 @@ function Dashboard() {
                     <div className="h-2 bg-gradient-primary" />
                     <div className="p-5">
                       <div className="mb-3 flex items-center justify-between">
-                        <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-bronze">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
+                            f.categoria === "Infantil"
+                              ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                              : "bg-gold/15 text-bronze"
+                          }`}
+                        >
                           {f.categoria}
                         </span>
                       </div>

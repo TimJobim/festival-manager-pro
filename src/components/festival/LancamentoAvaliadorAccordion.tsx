@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +9,51 @@ import {
 } from "@/components/ui/accordion";
 import { CATEGORIAS, ORDEM_SUBQUESITOS } from "@/lib/fequajuce";
 import { CheckCircle2, Minus, Plus, Save } from "lucide-react";
+
+function NotaInput({
+  valor,
+  isNotaBaixa,
+  busy,
+  onChange,
+}: {
+  valor: number;
+  isNotaBaixa: boolean;
+  busy: boolean;
+  onChange: (valor: string) => void;
+}) {
+  const [texto, setTexto] = useState(String(valor));
+
+  useEffect(() => {
+    setTexto(String(valor));
+  }, [valor]);
+
+  return (
+    <Input
+      type="number"
+      step="0.1"
+      min="0"
+      max="10"
+      value={texto}
+      onChange={(e) => {
+        setTexto(e.target.value);
+        // Só propaga quando há valor numérico válido (permite vazio durante edição)
+        if (e.target.value !== "" && !isNaN(parseFloat(e.target.value.replace(",", ".")))) {
+          onChange(e.target.value);
+        }
+      }}
+      onBlur={() => {
+        // Ao sair do campo, se vazio ou inválido, restaura valor atual
+        if (texto === "" || isNaN(parseFloat(texto.replace(",", ".")))) {
+          setTexto(String(valor));
+        }
+      }}
+      className={`h-8 px-1 text-center font-mono text-xs font-bold ${
+        isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
+      }`}
+      disabled={busy}
+    />
+  );
+}
 
 type ValoresAvaliador = Record<string, Record<string, number>>;
 
@@ -94,17 +140,11 @@ export function LancamentoAvaliadorAccordion({
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
-                        <Input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          max="10"
-                          value={valores[cat]?.[sub] ?? 10}
-                          onChange={(e) => onSetNota(jurado, cat, sub, e.target.value)}
-                          className={`h-8 px-1 text-center font-mono text-xs font-bold ${
-                            isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
-                          }`}
-                          disabled={busy}
+                        <NotaInput
+                          valor={valor}
+                          isNotaBaixa={isNotaBaixa}
+                          busy={busy}
+                          onChange={(v) => onSetNota(jurado, cat, sub, v)}
                         />
                         <Button
                           type="button"

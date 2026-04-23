@@ -76,11 +76,6 @@ function getJuradosCompletos(grupo: string, jurados: string[], notas: Nota[]) {
   return completos;
 }
 
-function getProximoGrupo(quadrilhas: Quadrilha[], grupoAtual: string) {
-  const indiceAtual = quadrilhas.findIndex((quadrilha) => quadrilha.nome === grupoAtual);
-  if (indiceAtual === -1 || indiceAtual >= quadrilhas.length - 1) return null;
-  return quadrilhas[indiceAtual + 1]?.nome ?? null;
-}
 
 export function AbaLancamento({
   festivalId,

@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, LogOut, Calendar, MapPin, Sparkles } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
+import sareLogo from "@/brand/sare-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -112,7 +113,11 @@ function Dashboard() {
       <header className="border-b border-border bg-gradient-hero shadow-elegant">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
-            <Sparkles className="h-12 w-12 text-gold logo-shadow" />
+            <img
+              src={sareLogo}
+              alt="SARE — logotipo"
+              className="h-16 w-16 object-contain logo-shadow"
+            />
             <div>
               <h1 className="font-arial text-2xl text-white">SARE</h1>
               <p className="text-xs font-semibold text-white/90">
@@ -217,7 +222,11 @@ function Dashboard() {
           </div>
         ) : festivais.length === 0 ? (
           <Card className="border-dashed border-gold/30 bg-gradient-card p-12 text-center">
-            <Sparkles className="mx-auto mb-4 h-12 w-12 text-gold" />
+            <img
+              src={sareLogo}
+              alt="SARE"
+              className="mx-auto mb-4 h-20 w-20 object-contain"
+            />
             <h3 className="font-display text-xl font-semibold">
               Nenhum festival ainda
             </h3>

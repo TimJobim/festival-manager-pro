@@ -140,17 +140,11 @@ export function LancamentoAvaliadorAccordion({
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
-                        <Input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          max="10"
-                          value={valores[cat]?.[sub] ?? 10}
-                          onChange={(e) => onSetNota(jurado, cat, sub, e.target.value)}
-                          className={`h-8 px-1 text-center font-mono text-xs font-bold ${
-                            isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
-                          }`}
-                          disabled={busy}
+                        <NotaInput
+                          valor={valor}
+                          isNotaBaixa={isNotaBaixa}
+                          busy={busy}
+                          onChange={(v) => onSetNota(jurado, cat, sub, v)}
                         />
                         <Button
                           type="button"

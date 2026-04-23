@@ -24,7 +24,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, LogOut, Calendar, MapPin, Sparkles } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
-import logo from "@/assets/fequajuce-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Dashboard,
@@ -113,13 +112,9 @@ function Dashboard() {
       <header className="border-b border-border bg-gradient-hero shadow-elegant">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
-            <img
-              src={logo}
-              alt="FEQUAJUCE"
-              className="h-12 w-12 logo-shadow"
-            />
+            <Sparkles className="h-12 w-12 text-gold logo-shadow" />
             <div>
-              <h1 className="font-display text-2xl font-black text-white">SARE</h1>
+              <h1 className="font-arial text-2xl text-white">SARE</h1>
               <p className="text-xs font-semibold text-white/90">
                 Sistema de Apuração de Resultados
               </p>
@@ -252,7 +247,7 @@ function Dashboard() {
                           {f.categoria}
                         </span>
                       </div>
-                      <h3 className="font-display text-xl font-bold text-foreground group-hover:text-primary">
+                      <h3 className="font-arial text-xl text-foreground group-hover:text-primary">
                         {f.nome}
                       </h3>
                       <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">

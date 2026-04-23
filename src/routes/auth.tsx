@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,9 @@ function AuthPage() {
   const [confirmar, setConfirmar] = useState("");
   const [nome, setNome] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotBusy, setForgotBusy] = useState(false);
 
   if (!loading && user) {
     navigate({ to: "/" });
@@ -49,8 +53,8 @@ function AuthPage() {
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (senha.length < 6) {
-      toast.error("A senha deve ter pelo menos 6 caracteres");
+    if (!senha) {
+      toast.error("Informe uma senha");
       return;
     }
     if (senha !== confirmar) {
@@ -74,6 +78,26 @@ function AuthPage() {
     } else {
       toast.success("Conta criada! Você já pode usar o sistema.");
       navigate({ to: "/" });
+    }
+  }
+
+  async function handleForgot(e: React.FormEvent) {
+    e.preventDefault();
+    if (!forgotEmail) {
+      toast.error("Informe seu email");
+      return;
+    }
+    setForgotBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setForgotBusy(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Enviamos um link de recuperação para seu email.");
+      setForgotOpen(false);
+      setForgotEmail("");
     }
   }
 
@@ -138,6 +162,16 @@ function AuthPage() {
                 <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
                   {busy ? "Entrando..." : "Acessar Sistema"}
                 </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(email);
+                    setForgotOpen(true);
+                  }}
+                  className="block w-full text-center text-xs text-primary hover:underline"
+                >
+                  Esqueci minha senha
+                </button>
               </form>
             </TabsContent>
 
@@ -169,10 +203,9 @@ function AuthPage() {
                     id="senha-up"
                     type="password"
                     required
-                    minLength={6}
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    placeholder="mínimo 6 caracteres"
+                    placeholder="qualquer senha"
                   />
                 </div>
                 <div>
@@ -181,7 +214,6 @@ function AuthPage() {
                     id="conf-up"
                     type="password"
                     required
-                    minLength={6}
                     value={confirmar}
                     onChange={(e) => setConfirmar(e.target.value)}
                     placeholder="repita a senha"
@@ -199,6 +231,33 @@ function AuthPage() {
           Federação de Quadrilhas Juninas do Ceará — FEQUAJUCE
         </p>
       </motion.div>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Recuperar senha</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleForgot} className="space-y-4 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Informe seu email cadastrado e enviaremos um link para criar uma nova senha.
+            </p>
+            <div>
+              <Label htmlFor="forgot-email">Email</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                required
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="seu@email.com"
+              />
+            </div>
+            <Button type="submit" className="w-full bg-gradient-primary" disabled={forgotBusy}>
+              {forgotBusy ? "Enviando..." : "Enviar link de recuperação"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -42,8 +42,9 @@ function NotaInput({
         }
       }}
       onBlur={() => {
-        // Ao sair do campo, se vazio ou inválido, restaura valor atual
-        if (texto === "" || isNaN(parseFloat(texto.replace(",", ".")))) {
+        // Permite deixar vazio (não força volta ao 10).
+        // Apenas restaura se o usuário digitou algo inválido (ex: "abc").
+        if (texto !== "" && isNaN(parseFloat(texto.replace(",", ".")))) {
           setTexto(String(valor));
         }
       }}

@@ -31,7 +31,7 @@ export function AbaQuadrilhas({
   onChange: () => void;
 }) {
   const [nome, setNome] = useState("");
-  const [cidade, setCidade] = useState(cidadePadrao);
+  const [cidade, setCidade] = useState("");
   const [data, setData] = useState(dataPadrao);
   const [busy, setBusy] = useState(false);
 
@@ -64,6 +64,7 @@ export function AbaQuadrilhas({
     else {
       toast.success(`Quadrilha "${novoRotulo}" cadastrada`);
       setNome("");
+      setCidade("");
       onChange();
     }
   }
@@ -151,7 +152,11 @@ export function AbaQuadrilhas({
           </div>
           <div>
             <Label>Cidade</Label>
-            <Input value={cidade} onChange={(e) => setCidade(e.target.value)} />
+            <Input
+              value={cidade}
+              onChange={(e) => setCidade(e.target.value)}
+              placeholder={cidadePadrao || "Cidade"}
+            />
           </div>
           <div>
             <Label>Apresentação</Label>

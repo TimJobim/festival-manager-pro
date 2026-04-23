@@ -42,8 +42,9 @@ function NotaInput({
         }
       }}
       onBlur={() => {
-        // Ao sair do campo, se vazio ou inválido, restaura valor atual
-        if (texto === "" || isNaN(parseFloat(texto.replace(",", ".")))) {
+        // Permite deixar vazio (não força volta ao 10).
+        // Apenas restaura se o usuário digitou algo inválido (ex: "abc").
+        if (texto !== "" && isNaN(parseFloat(texto.replace(",", ".")))) {
           setTexto(String(valor));
         }
       }}
@@ -125,7 +126,7 @@ export function LancamentoAvaliadorAccordion({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {ORDEM_SUBQUESITOS[cat].map((sub) => {
                   const valor = valores[cat]?.[sub] ?? 10;
-                  const isNotaBaixa = valor <= 7.9;
+                  const isNotaDestaque = valor <= 7.9 || valor > 10;
                   return (
                     <div key={sub} className="space-y-1">
                       <Label className="text-[10px] leading-tight">{sub}</Label>
@@ -142,7 +143,7 @@ export function LancamentoAvaliadorAccordion({
                         </Button>
                         <NotaInput
                           valor={valor}
-                          isNotaBaixa={isNotaBaixa}
+                          isNotaBaixa={isNotaDestaque}
                           busy={busy}
                           onChange={(v) => onSetNota(jurado, cat, sub, v)}
                         />

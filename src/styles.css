@@ -195,7 +195,10 @@
   .text-balance {
     text-wrap: balance;
   }
-  /* Texto preto com contorno branco extra-fino para títulos sobre fundo azul */
+  .font-arial {
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+  }
   .text-outline-white {
     color: #000;
     -webkit-text-stroke: 0.25px #fff;

@@ -9,7 +9,7 @@ import {
 import { CATEGORIAS, ORDEM_SUBQUESITOS } from "@/lib/fequajuce";
 import { CheckCircle2, Minus, Plus, Save } from "lucide-react";
 
-type ValoresAvaliador = Record<string, Record<string, number>>;
+type ValoresAvaliador = Record<string, Record<string, number | "">>;
 
 type Props = {
   busy: boolean;

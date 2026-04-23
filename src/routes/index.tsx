@@ -75,7 +75,7 @@ function Dashboard() {
     if (!user) return;
     setBusy(true);
     const hoje = new Date().toISOString().split("T")[0];
-    const slug = generateSlug(novoNome) + "-" + Math.random().toString(36).substring(2, 6);
+    const slug = generateSlug(novoNome) + "-" + Math.random().toString(36).substring(2, 3);
     const { data, error } = await supabase
       .from("festivais")
       .insert({

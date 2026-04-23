@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Check, X } from "lucide-react";
 import sareLogo from "@/brand/sare-logo.png";
 
 export const Route = createFileRoute("/auth")({
@@ -21,6 +22,57 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
+
+/* ── Indicador de requisitos da senha ── */
+function PasswordChecklist({ senha }: { senha: string }) {
+  const rules = useMemo(
+    () => [
+      { label: "Pelo menos 6 caracteres", ok: senha.length >= 6 },
+      { label: "Uma letra maiúscula (A–Z)", ok: /[A-Z]/.test(senha) },
+      { label: "Um número (0–9)", ok: /[0-9]/.test(senha) },
+      { label: "Um caractere especial (!@#$...)", ok: /[^A-Za-z0-9]/.test(senha) },
+    ],
+    [senha],
+  );
+
+  if (!senha) return null;
+
+  return (
+    <ul className="mt-2 space-y-1">
+      {rules.map((r) => (
+        <li key={r.label} className="flex items-center gap-1.5 text-xs">
+          {r.ok ? (
+            <Check className="h-3.5 w-3.5 text-emerald-500" />
+          ) : (
+            <X className="h-3.5 w-3.5 text-muted-foreground/60" />
+          )}
+          <span className={r.ok ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}>
+            {r.label}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function allPasswordRulesMet(senha: string) {
+  return (
+    senha.length >= 6 &&
+    /[A-Z]/.test(senha) &&
+    /[0-9]/.test(senha) &&
+    /[^A-Za-z0-9]/.test(senha)
+  );
+}
+
+/** Traduz erros do Supabase Auth para mensagens amigáveis em PT-BR */
+function translateAuthError(msg: string): string {
+  if (msg.includes("already registered")) return "Este email já está cadastrado. Tente fazer login.";
+  if (msg.includes("weak") || msg.includes("easy to guess"))
+    return "Senha muito simples. Tente usar uma combinação diferente de letras, números e símbolos.";
+  if (msg === "Invalid login credentials") return "Email ou senha incorretos";
+  if (msg.includes("Email not confirmed")) return "Email não confirmado. Verifique sua caixa de entrada.";
+  return msg;
+}
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -44,7 +96,7 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
     setBusy(false);
     if (error) {
-      toast.error(error.message === "Invalid login credentials" ? "Email ou senha incorretos" : error.message);
+      toast.error(translateAuthError(error.message));
     } else {
       toast.success("Bem-vindo de volta!");
       navigate({ to: "/" });
@@ -57,27 +109,38 @@ function AuthPage() {
       toast.error("Informe uma senha");
       return;
     }
+    if (!allPasswordRulesMet(senha)) {
+      toast.error("Preencha todos os requisitos de senha indicados abaixo.");
+      return;
+    }
     if (senha !== confirmar) {
       toast.error("As senhas não coincidem");
       return;
     }
     setBusy(true);
-    const redirectUrl = `${window.location.origin}/`;
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password: senha,
-      options: { emailRedirectTo: redirectUrl, data: { nome } },
+      options: { data: { nome } },
     });
     setBusy(false);
     if (error) {
-      if (error.message.includes("already registered")) {
-        toast.error("Este email já está cadastrado. Tente fazer login.");
-      } else {
-        toast.error(error.message);
-      }
+      toast.error(translateAuthError(error.message));
     } else {
-      toast.success("Conta criada! Você já pode usar o sistema.");
-      navigate({ to: "/" });
+      // Se o Supabase retornar sessão, o usuário já está logado (confirmação desabilitada)
+      if (data.session) {
+        toast.success("Conta criada! Bem-vindo ao SARE.");
+        navigate({ to: "/" });
+      } else {
+        // Fallback: tenta login automático imediatamente
+        const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password: senha });
+        if (loginErr) {
+          toast.success("Conta criada! Faça login para continuar.");
+        } else {
+          toast.success("Conta criada! Bem-vindo ao SARE.");
+          navigate({ to: "/" });
+        }
+      }
     }
   }
 
@@ -205,8 +268,9 @@ function AuthPage() {
                     required
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    placeholder="qualquer senha"
+                    placeholder="Crie sua senha"
                   />
+                  <PasswordChecklist senha={senha} />
                 </div>
                 <div>
                   <Label htmlFor="conf-up">Confirmar senha</Label>
@@ -216,10 +280,14 @@ function AuthPage() {
                     required
                     value={confirmar}
                     onChange={(e) => setConfirmar(e.target.value)}
-                    placeholder="repita a senha"
+                    placeholder="Repita a senha"
                   />
                 </div>
-                <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-primary shadow-elegant"
+                  disabled={busy || !allPasswordRulesMet(senha)}
+                >
                   {busy ? "Criando..." : "Criar Conta"}
                 </Button>
               </form>

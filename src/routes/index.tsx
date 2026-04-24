@@ -195,7 +195,7 @@ function Dashboard() {
                     required
                     value={novoNome}
                     onChange={(e) => setNovoNome(e.target.value)}
-                    placeholder="Ex: III Festival de Quadrilhas"
+                    placeholder="Ex: I Festival de Quadrilhas de Fortaleza"
                   />
                 </div>
                 <div>

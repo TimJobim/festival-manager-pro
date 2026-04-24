@@ -26,17 +26,20 @@ import {
 } from "@/lib/excel-export";
 import type { Festival } from "@/hooks/useFestivalData";
 import { formatDateBR } from "@/lib/fequajuce";
+import type { NotaRpf } from "@/components/festival/AbaRPF";
 
 export function AbaClassificacao({
   festival,
   notas,
   penalidades,
   jurados,
+  notasRpf,
 }: {
   festival: Festival;
   notas: Nota[];
   penalidades: Penalidade[];
   jurados: string[];
+  notasRpf: NotaRpf[];
 }) {
   const espelho = useMemo(() => construirEspelho(notas, jurados), [notas, jurados]);
 
@@ -62,7 +65,7 @@ export function AbaClassificacao({
     downloadBlob(blob, `${festival.nome}_resultados_oficiais.xlsx`);
   }
   function baixarAuditoria() {
-    const blob = exportarAuditoria(info, rankings, espelho, notas, penalidades, jurados);
+    const blob = exportarAuditoria(info, rankings, espelho, notas, penalidades, jurados, notasRpf);
     downloadBlob(blob, `${festival.nome}_auditoria.xlsx`);
   }
 

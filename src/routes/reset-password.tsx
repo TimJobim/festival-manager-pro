@@ -1,13 +1,14 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Sparkles } from "lucide-react";
+import { Sparkles, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { PasswordChecklist, allPasswordRulesMet } from "@/components/PasswordChecklist";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -25,6 +26,7 @@ function ResetPasswordPage() {
   const [confirmar, setConfirmar] = useState("");
   const [busy, setBusy] = useState(false);
   const [pronta, setPronta] = useState(false);
+  const [expirado, setExpirado] = useState(false);
 
   useEffect(() => {
     // Supabase processa o token de recovery automaticamente via fragmento na URL
@@ -37,8 +39,23 @@ function ResetPasswordPage() {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) setPronta(true);
     });
-    return () => sub.subscription.unsubscribe();
+
+    // Timeout: se após 8 segundos não detectar sessão, mostrar mensagem de link expirado
+    const timeout = setTimeout(() => {
+      setPronta((atual) => {
+        if (!atual) setExpirado(true);
+        return atual;
+      });
+    }, 8000);
+
+    return () => {
+      sub.subscription.unsubscribe();
+      clearTimeout(timeout);
+    };
   }, []);
+
+  const senhasCoincidem = senha === confirmar;
+  const senhaForte = allPasswordRulesMet(senha);
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
@@ -46,7 +63,11 @@ function ResetPasswordPage() {
       toast.error("Informe uma nova senha");
       return;
     }
-    if (senha !== confirmar) {
+    if (!senhaForte) {
+      toast.error("Preencha todos os requisitos de senha indicados abaixo.");
+      return;
+    }
+    if (!senhasCoincidem) {
       toast.error("As senhas não coincidem");
       return;
     }
@@ -54,9 +75,13 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password: senha });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      if (error.message.includes("same") || error.message.includes("different")) {
+        toast.error("A nova senha deve ser diferente da senha atual.");
+      } else {
+        toast.error("Erro ao atualizar senha: " + error.message);
+      }
     } else {
-      toast.success("Senha atualizada! Você já está logado.");
+      toast.success("Senha atualizada com sucesso! Você já está logado.");
       navigate({ to: "/" });
     }
   }
@@ -74,13 +99,37 @@ function ResetPasswordPage() {
             <Sparkles className="h-12 w-12 text-gold" />
           </div>
           <h1 className="font-arial text-3xl text-white">Nova senha</h1>
+          <p className="mt-1 text-sm text-white/80">
+            Defina sua nova senha para acessar o SARE
+          </p>
         </div>
 
         <Card className="border-gold/20 bg-card/95 p-6 shadow-elegant backdrop-blur">
-          {!pronta ? (
-            <p className="text-center text-sm text-muted-foreground">
-              Validando link de recuperação...
-            </p>
+          {expirado && !pronta ? (
+            <div className="space-y-4 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/15">
+                <AlertTriangle className="h-7 w-7 text-amber-500" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Link expirado ou inválido</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  O link de recuperação pode ter expirado ou já foi utilizado.
+                  Solicite um novo link de recuperação na tela de login.
+                </p>
+              </div>
+              <Link to="/auth">
+                <Button className="w-full bg-gradient-primary shadow-elegant">
+                  Ir para a tela de login
+                </Button>
+              </Link>
+            </div>
+          ) : !pronta ? (
+            <div className="space-y-3 text-center py-4">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+              <p className="text-sm text-muted-foreground">
+                Validando link de recuperação...
+              </p>
+            </div>
           ) : (
             <form onSubmit={handleReset} className="space-y-4">
               <div>
@@ -91,8 +140,9 @@ function ResetPasswordPage() {
                   required
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
-                  placeholder="qualquer senha"
+                  placeholder="Crie sua nova senha"
                 />
+                <PasswordChecklist senha={senha} />
               </div>
               <div>
                 <Label htmlFor="conf">Confirmar nova senha</Label>
@@ -102,12 +152,19 @@ function ResetPasswordPage() {
                   required
                   value={confirmar}
                   onChange={(e) => setConfirmar(e.target.value)}
+                  placeholder="Repita a nova senha"
                 />
+                {confirmar && !senhasCoincidem && (
+                  <p className="mt-1 text-xs text-destructive">As senhas não coincidem</p>
+                )}
+                {confirmar && senhasCoincidem && (
+                  <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">✓ Senhas coincidem</p>
+                )}
               </div>
               <Button
                 type="submit"
                 className="w-full bg-gradient-primary shadow-elegant"
-                disabled={busy}
+                disabled={busy || !senhaForte || !senhasCoincidem}
               >
                 {busy ? "Salvando..." : "Salvar nova senha"}
               </Button>

@@ -186,6 +186,7 @@ function AuthPage() {
                 <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
                   {busy ? "Entrando..." : "Acessar Sistema"}
                 </Button>
+                {/* 
                 <button
                   type="button"
                   onClick={() => {
@@ -196,6 +197,7 @@ function AuthPage() {
                 >
                   Esqueci minha senha
                 </button>
+                */}
               </form>
             </TabsContent>
 

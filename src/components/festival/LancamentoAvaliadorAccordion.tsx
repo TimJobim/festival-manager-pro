@@ -49,7 +49,7 @@ function NotaInput({
         }
       }}
       className={`h-8 px-1 text-center font-mono text-xs font-bold ${
-        isNotaBaixa ? "bg-blue-100 dark:bg-blue-900/30" : ""
+        isNotaBaixa ? "bg-blue-800 text-white dark:bg-blue-900 dark:text-blue-100" : ""
       }`}
       disabled={busy}
     />

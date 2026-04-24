@@ -9,6 +9,7 @@ import {
   ListOrdered,
   Eye,
   Music2,
+  ClipboardList,
 } from "lucide-react";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -18,6 +19,7 @@ import { AbaQuadrilhas } from "@/components/festival/AbaQuadrilhas";
 import { AbaLancamento } from "@/components/festival/AbaLancamento";
 import { AbaClassificacao } from "@/components/festival/AbaClassificacao";
 import { AbaConferencia } from "@/components/festival/AbaConferencia";
+import { AbaRPF } from "@/components/festival/AbaRPF";
 import { SareFooter } from "@/components/SareFooter";
 
 type SearchParams = { tab?: string };
@@ -39,6 +41,7 @@ function FestivalPainel() {
     quadrilhas,
     notas,
     penalidades,
+    notasRpf,
     jurados,
     loading,
     error,
@@ -85,6 +88,7 @@ function FestivalPainel() {
     { value: "lancamento", label: "Lançamento", icon: PenTool },
     { value: "conferencia", label: "Conferência", icon: Eye },
     { value: "classificacao", label: "Classificação", icon: ListOrdered },
+    { value: "rpf", label: "RPF", icon: ClipboardList },
   ];
 
   const presidente = festival.presidente?.trim() || profile?.nome || user?.email || "";
@@ -177,6 +181,18 @@ function FestivalPainel() {
               notas={notas}
               penalidades={penalidades}
               jurados={jurados}
+              notasRpf={notasRpf}
+            />
+          </TabsContent>
+
+          <TabsContent value="rpf" className="mt-4">
+            <AbaRPF
+              festivalId={festival.id}
+              quadrilhas={quadrilhas}
+              jurados={jurados}
+              presidente={presidente}
+              notasRpf={notasRpf}
+              onChange={reload}
             />
           </TabsContent>
         </Tabs>

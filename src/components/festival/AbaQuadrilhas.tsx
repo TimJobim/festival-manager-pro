@@ -148,14 +148,14 @@ export function AbaQuadrilhas({
         <form onSubmit={adicionar} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
           <div>
             <Label>Nome da quadrilha</Label>
-            <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
+            <Input value={nome} onChange={(e) => setNome(e.target.value)} required placeholder="Ex: Junina Flor do Sertão" />
           </div>
           <div>
             <Label>Cidade</Label>
             <Input
               value={cidade}
               onChange={(e) => setCidade(e.target.value)}
-              placeholder={cidadePadrao || "Cidade"}
+              placeholder="Ex: Iracema"
             />
           </div>
           <div>

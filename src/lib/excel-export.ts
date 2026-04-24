@@ -9,6 +9,11 @@ import {
   type Penalidade,
   type RankingLinha,
 } from "./fequajuce";
+import {
+  RPF_CATEGORIAS_GRUPO,
+  RPF_CATEGORIAS_COMISSAO,
+  type NotaRpf,
+} from "@/components/festival/AbaRPF";
 
 type FestivalInfo = {
   nome: string;
@@ -150,7 +155,8 @@ export function exportarAuditoria(
   espelho: EspelhoLinha[],
   notas: Nota[],
   penalidades: Penalidade[],
-  jurados: string[]
+  jurados: string[],
+  notasRpf: NotaRpf[] = []
 ): Blob {
   const wb = XLSX.utils.book_new();
 
@@ -255,6 +261,101 @@ export function exportarAuditoria(
   );
   if (wsPen["A1"]) wsPen["A1"].s = HEADER_STYLE;
   XLSX.utils.book_append_sheet(wb, wsPen, "Penalidades");
+
+  // ─── RPF (Relatórios de Participação do Festival) ───
+  if (notasRpf.length > 0) {
+    const rpfRows: (string | number | null)[][] = [];
+
+    // Cabeçalho da seção
+    rpfRows.push(["FEQUAJUCE - Relatório de Participação do Festival (RPF)"]);
+    rpfRows.push([`Festival: ${info.nome} | Categoria: ${info.categoria}`]);
+    rpfRows.push([`Data: ${info.data_inicio} a ${info.data_fim}`]);
+    rpfRows.push([`Presidente: ${info.presidente}`]);
+    rpfRows.push([]);
+
+    // ── Tabela 1: Avaliação dos Grupos ──
+    rpfRows.push(["AVALIAÇÃO DOS GRUPOS"]);
+    const grupoHeaders: string[] = ["GRUPO", ...RPF_CATEGORIAS_GRUPO, "TOTAL"];
+    rpfRows.push(grupoHeaders);
+
+    const rpfGrupos = notasRpf.filter((n) => n.tipo === "grupo");
+    const gruposUnicos = Array.from(new Set(rpfGrupos.map((n) => n.avaliador))).sort();
+
+    for (const grupo of gruposUnicos) {
+      const notasDoGrupo = rpfGrupos.filter((n) => n.avaliador === grupo);
+      const row: (string | number)[] = [grupo];
+      let total = 0;
+      for (const cat of RPF_CATEGORIAS_GRUPO) {
+        const nota = notasDoGrupo.find((n) => n.categoria === cat)?.nota ?? 0;
+        row.push(Number(nota));
+        total += Number(nota);
+      }
+      row.push(Math.round(total * 10) / 10);
+      rpfRows.push(row);
+    }
+
+    rpfRows.push([]);
+    rpfRows.push([]);
+
+    // ── Tabela 2: Avaliação da Comissão Avaliadora ──
+    rpfRows.push(["AVALIAÇÃO DA COMISSÃO AVALIADORA"]);
+    const comissaoHeaders: string[] = ["MEMBRO", ...RPF_CATEGORIAS_COMISSAO, "TOTAL"];
+    rpfRows.push(comissaoHeaders);
+
+    const rpfComissao = notasRpf.filter((n) => n.tipo === "comissao");
+    const membrosUnicos = Array.from(new Set(rpfComissao.map((n) => n.avaliador))).sort();
+
+    for (const membro of membrosUnicos) {
+      const notasDoMembro = rpfComissao.filter((n) => n.avaliador === membro);
+      const row: (string | number)[] = [membro];
+      let total = 0;
+      for (const cat of RPF_CATEGORIAS_COMISSAO) {
+        const nota = notasDoMembro.find((n) => n.categoria === cat)?.nota ?? 0;
+        row.push(Number(nota));
+        total += Number(nota);
+      }
+      row.push(Math.round(total * 10) / 10);
+      rpfRows.push(row);
+    }
+
+    const wsRpf = XLSX.utils.aoa_to_sheet(rpfRows);
+
+    // Estilos para cabeçalhos
+    if (wsRpf["A1"]) wsRpf["A1"].s = HEADER_STYLE;
+    if (wsRpf["A2"]) wsRpf["A2"].s = SUBHEADER_STYLE;
+    if (wsRpf["A3"]) wsRpf["A3"].s = SUBHEADER_STYLE;
+    if (wsRpf["A4"]) wsRpf["A4"].s = SUBHEADER_STYLE;
+
+    // Título da tabela de grupos (linha 6 = index 5)
+    const grupoTitleRow = 5;
+    const grupoTitleCell = XLSX.utils.encode_cell({ r: grupoTitleRow, c: 0 });
+    if (wsRpf[grupoTitleCell]) wsRpf[grupoTitleCell].s = { font: { bold: true, sz: 12 } };
+
+    // Header da tabela de grupos (linha 7 = index 6)
+    for (let c = 0; c < grupoHeaders.length; c++) {
+      const cell = XLSX.utils.encode_cell({ r: grupoTitleRow + 1, c });
+      if (wsRpf[cell]) wsRpf[cell].s = TABLE_HEADER_STYLE;
+    }
+
+    // Título da tabela da comissão
+    const comissaoTitleRow = grupoTitleRow + 2 + gruposUnicos.length + 2;
+    const comissaoTitleCell = XLSX.utils.encode_cell({ r: comissaoTitleRow, c: 0 });
+    if (wsRpf[comissaoTitleCell]) wsRpf[comissaoTitleCell].s = { font: { bold: true, sz: 12 } };
+
+    // Header da tabela da comissão
+    for (let c = 0; c < comissaoHeaders.length; c++) {
+      const cell = XLSX.utils.encode_cell({ r: comissaoTitleRow + 1, c });
+      if (wsRpf[cell]) wsRpf[cell].s = TABLE_HEADER_STYLE;
+    }
+
+    // Larguras
+    wsRpf["!cols"] = [
+      { wch: 40 },
+      ...Array(Math.max(RPF_CATEGORIAS_GRUPO.length, RPF_CATEGORIAS_COMISSAO.length) + 1).fill({ wch: 18 }),
+    ];
+
+    XLSX.utils.book_append_sheet(wb, wsRpf, "RPF");
+  }
 
   const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   return new Blob([wbout], {

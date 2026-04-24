@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Nota, Penalidade } from "@/lib/fequajuce";
 import { getJuradosAtivos } from "@/lib/fequajuce";
+import type { NotaRpf } from "@/components/festival/AbaRPF";
 
 export type Festival = {
   id: string;
@@ -31,6 +32,7 @@ export function useFestivalData(slug: string) {
   const [quadrilhas, setQuadrilhas] = useState<Quadrilha[]>([]);
   const [notas, setNotas] = useState<Nota[]>([]);
   const [penalidades, setPenalidades] = useState<Penalidade[]>([]);
+  const [notasRpf, setNotasRpf] = useState<NotaRpf[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,16 +53,18 @@ export function useFestivalData(slug: string) {
     const festivalId = f.id;
 
     // 2. Fetch related data using the festival's UUID
-    const [{ data: q }, { data: n }, { data: p }] = await Promise.all([
+    const [{ data: q }, { data: n }, { data: p }, { data: rpf }] = await Promise.all([
       supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("nome"),
       supabase.from("notas").select("*").eq("festival_id", festivalId),
       supabase.from("penalidades").select("*").eq("festival_id", festivalId),
+      supabase.from("notas_rpf").select("*").eq("festival_id", festivalId),
     ]);
 
     setFestival(f as Festival);
     setQuadrilhas((q ?? []) as Quadrilha[]);
     setNotas((n ?? []) as Nota[]);
     setPenalidades((p ?? []) as Penalidade[]);
+    setNotasRpf((rpf ?? []) as NotaRpf[]);
     setLoading(false);
   }, [slug]);
 
@@ -75,6 +79,7 @@ export function useFestivalData(slug: string) {
     quadrilhas,
     notas,
     penalidades,
+    notasRpf,
     jurados,
     loading,
     error,
@@ -83,5 +88,6 @@ export function useFestivalData(slug: string) {
     setQuadrilhas,
     setNotas,
     setPenalidades,
+    setNotasRpf,
   };
 }

@@ -205,7 +205,7 @@ function Dashboard() {
                     required
                     value={novaCidade}
                     onChange={(e) => setNovaCidade(e.target.value)}
-                    placeholder="Ex: Fortaleza"
+                    placeholder="Nome da cidade"
                   />
                 </div>
                 <div>

@@ -6,6 +6,13 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Save, Trash2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Festival } from "@/hooks/useFestivalData";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
@@ -109,7 +116,15 @@ export function AbaInformacoes({
         </div>
         <div>
           <Label>Categoria</Label>
-          <Input value={form.categoria} onChange={(e) => set("categoria", e.target.value)} required />
+          <Select value={form.categoria} onValueChange={(v) => set("categoria", v)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Adulta">Adulta</SelectItem>
+              <SelectItem value="Infantil">Infantil</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label>Presidente</Label>

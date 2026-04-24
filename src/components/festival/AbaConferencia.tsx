@@ -61,7 +61,7 @@ export function AbaConferencia({
       </Card>
 
       <Tabs value={categoriaAtiva} onValueChange={setCategoriaAtiva} className="w-full">
-        <TabsList className="flex w-full flex-wrap gap-1 bg-secondary/50 p-1">
+        <TabsList className="flex w-full h-auto flex-wrap gap-1 bg-secondary/50 p-1 mb-2">
           {CATEGORIAS.map((c) => (
             <TabsTrigger key={c} value={c} className="flex-1">
               {c}

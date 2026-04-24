@@ -241,13 +241,13 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4 pt-4">
                 <div>
-                  <Label htmlFor="nome">Seu nome</Label>
+                  <Label htmlFor="nome">Inserir seu nome e sobrenome</Label>
                   <Input
                     id="nome"
                     required
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    placeholder="Como deseja ser chamado"
+                    placeholder="Seu nome e sobrenome"
                   />
                 </div>
                 <div>

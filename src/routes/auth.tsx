@@ -12,11 +12,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import sareLogo from "@/brand/sare-logo.png";
 import { PasswordChecklist, allPasswordRulesMet } from "@/components/PasswordChecklist";
+import { VERSION } from "@/lib/version";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Acesso — SARE | FEQUAJUCE" },
+      { title: "Acesso — WebSARE | FEQUAJUCE" },
       { name: "description", content: "Sistema de Apuração de Resultados FEQUAJUCE." },
     ],
   }),
@@ -90,7 +91,7 @@ function AuthPage() {
     } else {
       // Se o Supabase retornar sessão, o usuário já está logado (confirmação desabilitada)
       if (data.session) {
-        toast.success("Conta criada! Bem-vindo ao SARE.");
+        toast.success("Conta criada! Bem-vindo ao WebSARE.");
         navigate({ to: "/" });
       } else {
         // Fallback: tenta login automático imediatamente
@@ -98,7 +99,7 @@ function AuthPage() {
         if (loginErr) {
           toast.success("Conta criada! Faça login para continuar.");
         } else {
-          toast.success("Conta criada! Bem-vindo ao SARE.");
+          toast.success("Conta criada! Bem-vindo ao WebSARE.");
           navigate({ to: "/" });
         }
       }
@@ -147,7 +148,7 @@ function AuthPage() {
           >
             <img src={sareLogo} alt="SARE" className="h-full w-full object-contain drop-shadow-2xl" />
           </motion.div>
-          <h1 className="font-arial text-4xl text-white">SARE</h1>
+          <h1 className="font-arial text-4xl text-white">WebSARE</h1>
           <p className="mt-1 text-sm font-semibold text-white/90">
             Sistema de Apuração de Resultados
           </p>
@@ -265,6 +266,9 @@ function AuthPage() {
         </p>
         <p className="mt-2 text-center text-[11px] text-white/60">
           Desenvolvido por Helyson Lucas Bezerra Braz · Suporte (88) 99910-3175
+        </p>
+        <p className="mt-4 text-center font-mono text-[10px] text-white/40 uppercase tracking-widest">
+          WebSARE {VERSION}
         </p>
       </motion.div>
 

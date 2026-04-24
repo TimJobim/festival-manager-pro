@@ -25,6 +25,11 @@ import { SareFooter } from "@/components/SareFooter";
 type SearchParams = { tab?: string };
 
 export const Route = createFileRoute("/festival/$slug")({
+  head: ({ params }) => ({
+    meta: [
+      { title: `Painel — WebSARE | FEQUAJUCE` },
+    ],
+  }),
   component: FestivalPainel,
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,

@@ -31,8 +31,8 @@ import { SareFooter } from "@/components/SareFooter";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Administração — SARE | FEQUAJUCE" },
-      { name: "description", content: "Gestão de usuários e permissões do SARE." },
+      { title: "Administração — WebSARE | FEQUAJUCE" },
+      { name: "description", content: "Gestão de usuários e permissões do WebSARE." },
     ],
   }),
   component: AdminPage,
@@ -117,7 +117,7 @@ function AdminPage() {
             <div>
               <h1 className="font-display text-2xl font-bold">Administração</h1>
               <p className="text-xs text-muted-foreground">
-                Gerencie usuários e permissões do SARE
+                Gerencie usuários e permissões do WebSARE
               </p>
             </div>
           </div>

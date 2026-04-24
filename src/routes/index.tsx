@@ -28,6 +28,11 @@ import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Dashboard — WebSARE | FEQUAJUCE" },
+    ],
+  }),
   component: Dashboard,
 });
 
@@ -118,11 +123,11 @@ function Dashboard() {
           <div className="flex items-center gap-3">
             <img
               src={sareLogo}
-              alt="SARE — logotipo"
+              alt="WebSARE — logotipo"
               className="h-16 w-16 object-contain logo-shadow"
             />
             <div>
-              <h1 className="font-arial text-2xl text-white">SARE</h1>
+              <h1 className="font-arial text-2xl text-white">WebSARE</h1>
               <p className="text-xs font-semibold text-white/90">
                 Sistema de Apuração de Resultados
               </p>

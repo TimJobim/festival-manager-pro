@@ -415,9 +415,9 @@ export function AbaRPF({
                         <Button
                           size="sm"
                           onClick={() => salvarGrupo(g)}
-                          disabled={isBusy || !isDirty}
-                          variant={isDirty ? "default" : "outline"}
-                          className={isDirty ? "bg-gradient-primary" : ""}
+                          disabled={isBusy}
+                          variant="default"
+                          className="bg-gradient-primary"
                         >
                           <Save className="mr-1 h-3 w-3" />
                           {isBusy ? "..." : "Salvar"}
@@ -433,8 +433,8 @@ export function AbaRPF({
           <div className="mt-4 flex justify-end">
             <Button
               onClick={salvarTodosGrupos}
-              disabled={salvandoGrupos || dirtyGrupos.size === 0}
-              className={dirtyGrupos.size > 0 ? "bg-gradient-primary" : ""}
+              disabled={salvandoGrupos}
+              className="bg-gradient-primary"
             >
               <Save className="mr-2 h-4 w-4" />
               {salvandoGrupos ? "Salvando..." : "Salvar Notas dos Grupos"}
@@ -523,8 +523,8 @@ export function AbaRPF({
           <div className="mt-4 flex justify-end">
             <Button
               onClick={salvarTodasComissoes}
-              disabled={salvandoComissoes || dirtyComissao.size === 0}
-              className={dirtyComissao.size > 0 ? "bg-gradient-primary" : ""}
+              disabled={salvandoComissoes}
+              className="bg-gradient-primary"
             >
               <Save className="mr-2 h-4 w-4" />
               {salvandoComissoes ? "Salvando..." : "Salvar Notas da Comissão"}

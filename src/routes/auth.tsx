@@ -221,6 +221,7 @@ function AuthPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
                   />
                 </div>
                 <div>

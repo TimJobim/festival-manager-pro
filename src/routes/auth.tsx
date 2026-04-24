@@ -222,6 +222,7 @@ function AuthPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu@email.com"
+                    autoComplete="email"
                   />
                 </div>
                 <div>

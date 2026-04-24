@@ -31,11 +31,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "FEQUAJUCE 2026 — Sistema de Apuração" },
-      { name: "description", content: "Sistema de apuração de festivais de quadrilhas juninas — FEQUAJUCE 2026." },
+      { title: "WebSARE | FEQUAJUCE 2026" },
+      { name: "description", content: "WebSARE — Sistema profissional de apuração de festivais de quadrilhas juninas." },
       { name: "author", content: "FEQUAJUCE" },
-      { property: "og:title", content: "FEQUAJUCE 2026 — Sistema de Apuração" },
-      { property: "og:description", content: "Gestão profissional de festivais de quadrilhas juninas." },
+      { property: "og:title", content: "WebSARE — Sistema de Apuração" },
+      { property: "og:description", content: "Gestão profissional de festivais de quadrilhas juninas com o WebSARE." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -74,6 +74,7 @@ function RootComponent() {
       <Outlet />
       <Toaster
         position="top-right"
+        closeButton
         toastOptions={{
           style: {
             background: "oklch(0.22 0.04 35)",

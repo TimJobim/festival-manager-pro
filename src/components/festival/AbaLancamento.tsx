@@ -355,8 +355,9 @@ export function AbaLancamento({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex-1">
             <h2 className="font-display text-2xl font-bold">Lançamento de Notas</h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Lance todos os avaliadores do grupo atual na mesma página.
+              Notas de 0 a 10 (variando 0,1). Notas fora da faixa de 8 a 10 são marcadas em <span className="inline-block rounded bg-blue-800 px-1 text-[10px] text-white">azul escuro</span>.
             </p>
           </div>
           <div className="min-w-[260px]">

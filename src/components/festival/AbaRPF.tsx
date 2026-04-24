@@ -134,8 +134,8 @@ export function AbaRPF({
   // Estado local: avaliador -> categoria -> nota
   const [valoresGrupos, setValoresGrupos] = useState<Record<string, Record<string, number>>>({});
   const [valoresComissao, setValoresComissao] = useState<Record<string, Record<string, number>>>({});
-  const [busyGrupo, setBusyGrupo] = useState<string | null>(null);
-  const [busyComissao, setBusyComissao] = useState<string | null>(null);
+  const [salvandoGrupos, setSalvandoGrupos] = useState(false);
+  const [salvandoComissoes, setSalvandoComissoes] = useState(false);
   const [dirtyGrupos, setDirtyGrupos] = useState<Set<string>>(new Set());
   const [dirtyComissao, setDirtyComissao] = useState<Set<string>>(new Set());
 
@@ -222,67 +222,66 @@ export function AbaRPF({
     setDirtyComissao((prev) => new Set(prev).add(avaliador));
   }, []);
 
-  async function salvarGrupo(avaliador: string) {
-    setBusyGrupo(avaliador);
-    // Remove notas antigas
+  async function salvarTodosGrupos() {
+    setSalvandoGrupos(true);
     await supabase
       .from("notas_rpf")
       .delete()
       .eq("festival_id", festivalId)
-      .eq("tipo", "grupo")
-      .eq("avaliador", avaliador);
+      .eq("tipo", "grupo");
 
-    const notas = RPF_CATEGORIAS_GRUPO.map((cat) => ({
-      festival_id: festivalId,
-      tipo: "grupo" as const,
-      avaliador,
-      categoria: cat,
-      nota: valoresGrupos[avaliador]?.[cat] ?? NOTA_PADRAO,
-    }));
+    const notas = [];
+    for (const g of nomesGrupos) {
+      for (const cat of RPF_CATEGORIAS_GRUPO) {
+        notas.push({
+          festival_id: festivalId,
+          tipo: "grupo" as const,
+          avaliador: g,
+          categoria: cat,
+          nota: valoresGrupos[g]?.[cat] ?? NOTA_PADRAO,
+        });
+      }
+    }
 
     const { error } = await supabase.from("notas_rpf").insert(notas);
-    setBusyGrupo(null);
+    setSalvandoGrupos(false);
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success(`RPF de "${avaliador}" salvo.`);
-      setDirtyGrupos((prev) => {
-        const n = new Set(prev);
-        n.delete(avaliador);
-        return n;
-      });
+      toast.success("Avaliações dos grupos salvas.");
+      setDirtyGrupos(new Set());
       await onChange();
     }
   }
 
-  async function salvarComissao(avaliador: string) {
-    setBusyComissao(avaliador);
+  async function salvarTodasComissoes() {
+    setSalvandoComissoes(true);
     await supabase
       .from("notas_rpf")
       .delete()
       .eq("festival_id", festivalId)
-      .eq("tipo", "comissao")
-      .eq("avaliador", avaliador);
+      .eq("tipo", "comissao");
 
-    const notas = RPF_CATEGORIAS_COMISSAO.map((cat) => ({
-      festival_id: festivalId,
-      tipo: "comissao" as const,
-      avaliador,
-      categoria: cat,
-      nota: valoresComissao[avaliador]?.[cat] ?? NOTA_PADRAO,
-    }));
+    const notas = [];
+    for (const m of membrosComissao) {
+      for (const cat of RPF_CATEGORIAS_COMISSAO) {
+        notas.push({
+          festival_id: festivalId,
+          tipo: "comissao" as const,
+          avaliador: m,
+          categoria: cat,
+          nota: valoresComissao[m]?.[cat] ?? NOTA_PADRAO,
+        });
+      }
+    }
 
     const { error } = await supabase.from("notas_rpf").insert(notas);
-    setBusyComissao(null);
+    setSalvandoComissoes(false);
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success(`RPF de "${avaliador}" salvo.`);
-      setDirtyComissao((prev) => {
-        const n = new Set(prev);
-        n.delete(avaliador);
-        return n;
-      });
+      toast.success("Avaliações da comissão salvas.");
+      setDirtyComissao(new Set());
       await onChange();
     }
   }
@@ -329,7 +328,6 @@ export function AbaRPF({
                     </TableHead>
                   ))}
                   <TableHead className="text-center font-bold bg-gold/30 min-w-[70px]">TOTAL</TableHead>
-                  <TableHead className="w-24"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -339,7 +337,7 @@ export function AbaRPF({
                     (acc, cat) => acc + (vals[cat] ?? NOTA_PADRAO),
                     0
                   );
-                  const isBusy = busyGrupo === g;
+                  const isBusy = salvandoGrupos;
                   const isDirty = dirtyGrupos.has(g);
 
                   return (
@@ -379,23 +377,22 @@ export function AbaRPF({
                       <TableCell className="text-center font-mono font-bold bg-gold/20">
                         {total.toFixed(1)}
                       </TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          onClick={() => salvarGrupo(g)}
-                          disabled={isBusy || !isDirty}
-                          variant={isDirty ? "default" : "outline"}
-                          className={isDirty ? "bg-gradient-primary" : ""}
-                        >
-                          <Save className="mr-1 h-3 w-3" />
-                          {isBusy ? "..." : "Salvar"}
-                        </Button>
-                      </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button
+              onClick={salvarTodosGrupos}
+              disabled={salvandoGrupos || dirtyGrupos.size === 0}
+              className={dirtyGrupos.size > 0 ? "bg-gradient-primary" : ""}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {salvandoGrupos ? "Salvando..." : "Salvar Notas dos Grupos"}
+            </Button>
           </div>
         </Card>
       )}
@@ -421,7 +418,6 @@ export function AbaRPF({
                     </TableHead>
                   ))}
                   <TableHead className="text-center font-bold bg-gold/30 min-w-[70px]">TOTAL</TableHead>
-                  <TableHead className="w-24"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -431,7 +427,7 @@ export function AbaRPF({
                     (acc, cat) => acc + (vals[cat] ?? NOTA_PADRAO),
                     0
                   );
-                  const isBusy = busyComissao === m;
+                  const isBusy = salvandoComissoes;
                   const isDirty = dirtyComissao.has(m);
 
                   return (
@@ -471,23 +467,22 @@ export function AbaRPF({
                       <TableCell className="text-center font-mono font-bold bg-gold/20">
                         {total.toFixed(1)}
                       </TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          onClick={() => salvarComissao(m)}
-                          disabled={isBusy || !isDirty}
-                          variant={isDirty ? "default" : "outline"}
-                          className={isDirty ? "bg-gradient-primary" : ""}
-                        >
-                          <Save className="mr-1 h-3 w-3" />
-                          {isBusy ? "..." : "Salvar"}
-                        </Button>
-                      </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button
+              onClick={salvarTodasComissoes}
+              disabled={salvandoComissoes || dirtyComissao.size === 0}
+              className={dirtyComissao.size > 0 ? "bg-gradient-primary" : ""}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {salvandoComissoes ? "Salvando..." : "Salvar Notas da Comissão"}
+            </Button>
           </div>
         </Card>
       )}

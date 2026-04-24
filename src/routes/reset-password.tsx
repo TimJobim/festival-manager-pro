@@ -10,11 +10,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { PasswordChecklist, allPasswordRulesMet } from "@/components/PasswordChecklist";
 
+import { VERSION } from "@/lib/version";
+
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Redefinir senha — SARE" },
-      { name: "description", content: "Defina uma nova senha para acessar o SARE." },
+      { title: "Redefinir senha — WebSARE" },
+      { name: "description", content: "Defina uma nova senha para acessar o WebSARE." },
     ],
   }),
   component: ResetPasswordPage,
@@ -100,7 +102,7 @@ function ResetPasswordPage() {
           </div>
           <h1 className="font-arial text-3xl text-white">Nova senha</h1>
           <p className="mt-1 text-sm text-white/80">
-            Defina sua nova senha para acessar o SARE
+            Defina sua nova senha para acessar o WebSARE
           </p>
         </div>
 
@@ -171,6 +173,9 @@ function ResetPasswordPage() {
             </form>
           )}
         </Card>
+        <p className="mt-4 text-center font-mono text-[10px] text-white/40 uppercase tracking-widest">
+          WebSARE {VERSION}
+        </p>
       </motion.div>
     </div>
   );

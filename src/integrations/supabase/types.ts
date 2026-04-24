@@ -103,6 +103,44 @@ export type Database = {
           },
         ]
       }
+      notas_rpf: {
+        Row: {
+          avaliador: string
+          categoria: string
+          created_at: string | null
+          festival_id: string
+          id: string
+          nota: number
+          tipo: string
+        }
+        Insert: {
+          avaliador: string
+          categoria: string
+          created_at?: string | null
+          festival_id: string
+          id?: string
+          nota: number
+          tipo: string
+        }
+        Update: {
+          avaliador?: string
+          categoria?: string
+          created_at?: string | null
+          festival_id?: string
+          id?: string
+          nota?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notas_rpf_festival_id_fkey"
+            columns: ["festival_id"]
+            isOneToOne: false
+            referencedRelation: "festivais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       penalidades: {
         Row: {
           created_at: string

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Shield, ShieldOff, Loader2 } from "lucide-react";
+import { ArrowLeft, Shield, ShieldOff, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -52,9 +52,12 @@ function AdminPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<{ id: string; nome: string; makeAdmin: boolean } | null>(
-    null,
-  );
+  const [confirm, setConfirm] = useState<{
+    id: string;
+    nome: string;
+    type: "role" | "delete";
+    makeAdmin?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -93,6 +96,21 @@ function AdminPage() {
       return;
     }
     toast.success(makeAdmin ? "Usuário promovido a administrador" : "Permissão removida");
+    loadUsers();
+  }
+
+  async function deleteUser(targetId: string) {
+    setBusyId(targetId);
+    const { error } = await supabase.rpc("admin_delete_user", {
+      _target_user_id: targetId,
+    });
+    setBusyId(null);
+    setConfirm(null);
+    if (error) {
+      toast.error("Erro ao excluir usuário: " + error.message);
+      return;
+    }
+    toast.success("Usuário excluído com sucesso");
     loadUsers();
   }
 
@@ -173,27 +191,42 @@ function AdminPage() {
                         <TableCell className="text-right">
                           {isSelf ? (
                             <span className="text-xs text-muted-foreground">Você</span>
-                          ) : u.is_admin ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busyId === u.id}
-                              onClick={() =>
-                                setConfirm({ id: u.id, nome: u.nome, makeAdmin: false })
-                              }
-                            >
-                              <ShieldOff className="mr-1 h-4 w-4" /> Remover admin
-                            </Button>
                           ) : (
-                            <Button
-                              size="sm"
-                              disabled={busyId === u.id}
-                              onClick={() =>
-                                setConfirm({ id: u.id, nome: u.nome, makeAdmin: true })
-                              }
-                            >
-                              <Shield className="mr-1 h-4 w-4" /> Promover
-                            </Button>
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                size="sm"
+                                variant={u.is_admin ? "outline" : "default"}
+                                disabled={busyId === u.id}
+                                onClick={() =>
+                                  setConfirm({
+                                    id: u.id,
+                                    nome: u.nome,
+                                    type: "role",
+                                    makeAdmin: !u.is_admin,
+                                  })
+                                }
+                              >
+                                {u.is_admin ? (
+                                  <>
+                                    <ShieldOff className="mr-1 h-4 w-4" /> Remover admin
+                                  </>
+                                ) : (
+                                  <>
+                                    <Shield className="mr-1 h-4 w-4" /> Promover
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={busyId === u.id}
+                                onClick={() =>
+                                  setConfirm({ id: u.id, nome: u.nome, type: "delete" })
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           )}
                         </TableCell>
                       </TableRow>
@@ -219,18 +252,40 @@ function AdminPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirm?.makeAdmin ? "Promover a administrador?" : "Remover permissão de admin?"}
+              {confirm?.type === "delete"
+                ? "Excluir conta permanentemente?"
+                : confirm?.makeAdmin
+                  ? "Promover a administrador?"
+                  : "Remover permissão de admin?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirm?.makeAdmin
-                ? `${confirm?.nome} terá acesso completo a todos os festivais e poderá gerenciar outros usuários.`
-                : `${confirm?.nome} perderá o acesso de administrador e voltará a ser usuário comum.`}
+              {confirm?.type === "delete" ? (
+                <div className="space-y-2">
+                  <p>
+                    Tem certeza que deseja excluir a conta de <strong>{confirm?.nome}</strong>?
+                    Esta ação é irreversível e removerá todos os dados vinculados a este usuário.
+                  </p>
+                  <p className="font-bold text-destructive">Aviso: usuários não observados.</p>
+                </div>
+              ) : confirm?.makeAdmin ? (
+                `${confirm?.nome} terá acesso completo a todos os festivais e poderá gerenciar outros usuários.`
+              ) : (
+                `${confirm?.nome} perderá o acesso de administrador e voltará a ser usuário comum.`
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => confirm && toggleRole(confirm.id, confirm.makeAdmin)}
+              className={confirm?.type === "delete" ? "bg-destructive hover:bg-destructive/90" : ""}
+              onClick={() => {
+                if (!confirm) return;
+                if (confirm.type === "role") {
+                  toggleRole(confirm.id, confirm.makeAdmin!);
+                } else {
+                  deleteUser(confirm.id);
+                }
+              }}
             >
               Confirmar
             </AlertDialogAction>

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save } from "lucide-react";
+import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save, ListFilter } from "lucide-react";
 import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { LancamentoAvaliadorAccordion } from "@/components/festival/LancamentoAvaliadorAccordion";
@@ -93,6 +93,7 @@ export function AbaLancamento({
   onChange: () => void | Promise<void>;
 }) {
   const [grupo, setGrupo] = useState<string>("");
+  const [ordem, setOrdem] = useState<"cadastro" | "alfabetica">("cadastro");
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
   const [busy, setBusy] = useState<string | null>(null);
@@ -102,13 +103,20 @@ export function AbaLancamento({
   const [salvosNoGrupo, setSalvosNoGrupo] = useState<Set<string>>(new Set());
   const grupoCarregado = useRef<string>("");
 
+  const quadrilhasOrdenadas = useMemo(() => {
+    if (ordem === "alfabetica") {
+      return [...quadrilhas].sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+    return quadrilhas; // "cadastro" já vem do hook
+  }, [quadrilhas, ordem]);
+
   useEffect(() => {
-    if (quadrilhas.length === 0) return;
+    if (quadrilhasOrdenadas.length === 0) return;
     setGrupo((atual) => {
-      if (atual && quadrilhas.some((quadrilha) => quadrilha.nome === atual)) return atual;
-      return quadrilhas[0].nome;
+      if (atual && quadrilhasOrdenadas.some((quadrilha) => quadrilha.nome === atual)) return atual;
+      return quadrilhasOrdenadas[0].nome;
     });
-  }, [quadrilhas]);
+  }, [quadrilhasOrdenadas]);
 
   useEffect(() => {
     if (!grupo || jurados.length === 0) return;
@@ -360,20 +368,35 @@ export function AbaLancamento({
               Notas de 0 a 10 (variando 0,1). Notas fora da faixa de 8 a 10 são marcadas em <span className="inline-block rounded bg-blue-800 px-1 text-[10px] text-white">azul escuro</span>.
             </p>
           </div>
-          <div className="min-w-[260px]">
-            <Label className="text-xs">Quadrilha</Label>
-            <Select value={grupo} onValueChange={trocarGrupo}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {quadrilhas.map((quadrilha) => (
-                  <SelectItem key={quadrilha.id} value={quadrilha.nome}>
-                    {quadrilha.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex flex-wrap items-end gap-2 min-w-[300px]">
+            <div className="flex-1 min-w-[140px]">
+              <Label className="text-xs">Ordem</Label>
+              <Select value={ordem} onValueChange={(v: any) => setOrdem(v)}>
+                <SelectTrigger>
+                  <ListFilter className="mr-2 h-3.5 w-3.5" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cadastro">Cadastro</SelectItem>
+                  <SelectItem value="alfabetica">Alfabética</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex-1 min-w-[140px]">
+              <Label className="text-xs">Quadrilha</Label>
+              <Select value={grupo} onValueChange={trocarGrupo}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {quadrilhasOrdenadas.map((quadrilha) => (
+                    <SelectItem key={quadrilha.id} value={quadrilha.nome}>
+                      {quadrilha.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 

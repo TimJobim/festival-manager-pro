@@ -25,6 +25,7 @@ export type Quadrilha = {
   nome: string;
   cidade: string;
   data_apresentacao: string;
+  created_at: string;
 };
 
 export function useFestivalData(slug: string) {
@@ -54,7 +55,7 @@ export function useFestivalData(slug: string) {
 
     // 2. Fetch related data using the festival's UUID
     const [{ data: q }, { data: n }, { data: p }, { data: rpf }] = await Promise.all([
-      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("nome"),
+      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("created_at"),
       supabase.from("notas").select("*").eq("festival_id", festivalId),
       supabase.from("penalidades").select("*").eq("festival_id", festivalId),
       supabase.from("notas_rpf").select("*").eq("festival_id", festivalId),

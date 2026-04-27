@@ -324,6 +324,15 @@ export function AbaLancamento({
   }
 
   function trocarGrupo(novoGrupo: string) {
+    if (novoGrupo === "ordem_cadastro") {
+      setOrdem("cadastro");
+      return;
+    }
+    if (novoGrupo === "ordem_alfabetica") {
+      setOrdem("alfabetica");
+      return;
+    }
+
     if (novoGrupo === grupo) return;
 
     if (dirty.size > 0) {
@@ -368,35 +377,33 @@ export function AbaLancamento({
               Notas de 0 a 10 (variando 0,1). Notas fora da faixa de 8 a 10 são marcadas em <span className="inline-block rounded bg-blue-800 px-1 text-[10px] text-white">azul escuro</span>.
             </p>
           </div>
-          <div className="flex flex-wrap items-end gap-2 min-w-[300px]">
-            <div className="flex-1 min-w-[140px]">
-              <Label className="text-xs">Ordem</Label>
-              <Select value={ordem} onValueChange={(v: any) => setOrdem(v)}>
-                <SelectTrigger>
-                  <ListFilter className="mr-2 h-3.5 w-3.5" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cadastro">Cadastro</SelectItem>
-                  <SelectItem value="alfabetica">Alfabética</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex-1 min-w-[140px]">
-              <Label className="text-xs">Quadrilha</Label>
-              <Select value={grupo} onValueChange={trocarGrupo}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {quadrilhasOrdenadas.map((quadrilha) => (
-                    <SelectItem key={quadrilha.id} value={quadrilha.nome}>
-                      {quadrilha.nome}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="min-w-[260px]">
+            <Label className="text-xs">Quadrilha</Label>
+            <Select value={grupo} onValueChange={trocarGrupo}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ordem_cadastro">
+                  <div className="flex items-center gap-2 text-primary font-semibold">
+                    <ListFilter className="h-3.5 w-3.5" />
+                    Ordenar por Cadastro
+                  </div>
+                </SelectItem>
+                <SelectItem value="ordem_alfabetica">
+                  <div className="flex items-center gap-2 text-primary font-semibold">
+                    <ListFilter className="h-3.5 w-3.5" />
+                    Ordenar Alfabeticamente
+                  </div>
+                </SelectItem>
+                <div className="my-1 h-px bg-muted" />
+                {quadrilhasOrdenadas.map((quadrilha) => (
+                  <SelectItem key={quadrilha.id} value={quadrilha.nome}>
+                    {quadrilha.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

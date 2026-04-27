@@ -34,8 +34,7 @@ export function AbaConferencia({
 }) {
   const espelho = useMemo(() => construirEspelho(notas, jurados), [notas, jurados]);
   const [categoriaAtiva, setCategoriaAtiva] = useState(CATEGORIAS[0]);
-  const [quadrilhaSelecionada, setQuadrilhaSelecionada] = useState<string>("total");
-  const [ordem, setOrdem] = useState<"cadastro" | "alfabetica" | "ranking">("ranking");
+  const [visualizacao, setVisualizacao] = useState<string>("total_cadastro");
 
   // Obter rankings para ordenar as quadrilhas
   const rankings = useMemo(() => {
@@ -79,52 +78,41 @@ export function AbaConferencia({
           
           // Ordenar grupos baseados na opção selecionada
           const gruposOrdenados = useMemo(() => {
-            if (quadrilhaSelecionada !== "total") {
-              return [quadrilhaSelecionada].filter(g => gruposExistentes.includes(g));
-            }
-
-            if (ordem === "ranking" && rankings[c]) {
+            if (visualizacao === "total_ranking" && rankings[c]) {
               return rankings[c]
                 .filter(r => gruposExistentes.includes(r.quadrilha))
                 .map(r => r.quadrilha);
             }
 
-            if (ordem === "alfabetica") {
+            if (visualizacao === "total_alfabetica") {
               return gruposExistentes.sort((a, b) => a.localeCompare(b));
             }
 
-            // Ordem de Cadastro
-            return quadrilhas
-              .filter(q => gruposExistentes.includes(q.nome))
-              .map(q => q.nome);
-          }, [ordem, quadrilhaSelecionada, gruposExistentes, rankings, c, quadrilhas]);
+            if (visualizacao === "total_cadastro") {
+              return quadrilhas
+                .filter(q => gruposExistentes.includes(q.nome))
+                .map(q => q.nome);
+            }
+
+            // Seleção individual
+            return [visualizacao].filter(g => gruposExistentes.includes(g));
+          }, [visualizacao, gruposExistentes, rankings, c, quadrilhas]);
 
           return (
             <TabsContent key={c} value={c} className="space-y-4">
               <Card className="border-primary/20 bg-card p-4">
-                <div className="flex flex-wrap items-end gap-4">
-                  <div className="flex-1 min-w-[140px]">
-                    <Label className="text-xs">Ordem</Label>
-                    <Select value={ordem} onValueChange={(v: any) => setOrdem(v)}>
-                      <SelectTrigger>
-                        <ListFilter className="mr-2 h-3.5 w-3.5" />
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ranking">Ranking (Pontuação)</SelectItem>
-                        <SelectItem value="cadastro">Cadastro (Inscrição)</SelectItem>
-                        <SelectItem value="alfabetica">Alfabética (A-Z)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex-1 min-w-[140px]">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
                     <Label className="text-xs">Visualizar</Label>
-                    <Select value={quadrilhaSelecionada} onValueChange={setQuadrilhaSelecionada}>
-                      <SelectTrigger>
+                    <Select value={visualizacao} onValueChange={setVisualizacao}>
+                      <SelectTrigger className="w-full sm:w-64">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="total">Total (Todas as Quadrilhas)</SelectItem>
+                        <SelectItem value="total_cadastro">Tudo (Ordem de Cadastro)</SelectItem>
+                        <SelectItem value="total_alfabetica">Tudo (Ordem Alfabética)</SelectItem>
+                        <SelectItem value="total_ranking">Tudo (Por Ranking)</SelectItem>
+                        <div className="my-1 h-px bg-muted" />
                         {quadrilhas
                           .filter(q => gruposExistentes.includes(q.nome))
                           .map((q) => (

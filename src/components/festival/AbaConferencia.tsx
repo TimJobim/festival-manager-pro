@@ -18,19 +18,24 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { CATEGORIAS, construirEspelho, processarRanking, type Nota, type Penalidade } from "@/lib/fequajuce";
+import type { Quadrilha } from "@/hooks/useFestivalData";
+import { ListFilter } from "lucide-react";
 
 export function AbaConferencia({
   notas,
   jurados,
   penalidades,
+  quadrilhas,
 }: {
   notas: Nota[];
   jurados: string[];
   penalidades: Penalidade[];
+  quadrilhas: Quadrilha[];
 }) {
   const espelho = useMemo(() => construirEspelho(notas, jurados), [notas, jurados]);
   const [categoriaAtiva, setCategoriaAtiva] = useState(CATEGORIAS[0]);
   const [quadrilhaSelecionada, setQuadrilhaSelecionada] = useState<string>("total");
+  const [ordem, setOrdem] = useState<"cadastro" | "alfabetica" | "ranking">("ranking");
 
   // Obter rankings para ordenar as quadrilhas
   const rankings = useMemo(() => {
@@ -70,34 +75,67 @@ export function AbaConferencia({
         </TabsList>
         {CATEGORIAS.map((c) => {
           const linhas = espelho.filter((l) => l.categoria === c);
-          const grupos = Array.from(new Set(linhas.map((l) => l.grupo))).sort();
+          const gruposExistentes = Array.from(new Set(linhas.map((l) => l.grupo)));
           
-          // Se "total" estiver selecionado, ordenar pela classificação
-          const gruposOrdenados = quadrilhaSelecionada === "total" && rankings[c]
-            ? rankings[c]
-                .filter(r => grupos.includes(r.quadrilha))
-                .map(r => r.quadrilha)
-            : quadrilhaSelecionada === "total"
-            ? grupos
-            : [quadrilhaSelecionada].filter(g => grupos.includes(g));
+          // Ordenar grupos baseados na opção selecionada
+          const gruposOrdenados = useMemo(() => {
+            if (quadrilhaSelecionada !== "total") {
+              return [quadrilhaSelecionada].filter(g => gruposExistentes.includes(g));
+            }
+
+            if (ordem === "ranking" && rankings[c]) {
+              return rankings[c]
+                .filter(r => gruposExistentes.includes(r.quadrilha))
+                .map(r => r.quadrilha);
+            }
+
+            if (ordem === "alfabetica") {
+              return gruposExistentes.sort((a, b) => a.localeCompare(b));
+            }
+
+            // Ordem de Cadastro
+            return quadrilhas
+              .filter(q => gruposExistentes.includes(q.nome))
+              .map(q => q.nome);
+          }, [ordem, quadrilhaSelecionada, gruposExistentes, rankings, c, quadrilhas]);
 
           return (
             <TabsContent key={c} value={c} className="space-y-4">
               <Card className="border-primary/20 bg-card p-4">
-                <Label className="text-xs">Visualizar</Label>
-                <Select value={quadrilhaSelecionada} onValueChange={setQuadrilhaSelecionada}>
-                  <SelectTrigger className="w-full sm:w-48">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="total">Total (Todas as Quadrilhas)</SelectItem>
-                    {grupos.map((g) => (
-                      <SelectItem key={g} value={g}>
-                        {g}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="flex-1 min-w-[140px]">
+                    <Label className="text-xs">Ordem</Label>
+                    <Select value={ordem} onValueChange={(v: any) => setOrdem(v)}>
+                      <SelectTrigger>
+                        <ListFilter className="mr-2 h-3.5 w-3.5" />
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ranking">Ranking (Pontuação)</SelectItem>
+                        <SelectItem value="cadastro">Cadastro (Inscrição)</SelectItem>
+                        <SelectItem value="alfabetica">Alfabética (A-Z)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex-1 min-w-[140px]">
+                    <Label className="text-xs">Visualizar</Label>
+                    <Select value={quadrilhaSelecionada} onValueChange={setQuadrilhaSelecionada}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="total">Total (Todas as Quadrilhas)</SelectItem>
+                        {quadrilhas
+                          .filter(q => gruposExistentes.includes(q.nome))
+                          .map((q) => (
+                            <SelectItem key={q.id} value={q.nome}>
+                              {q.nome}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </Card>
 
               {gruposOrdenados.length === 0 ? (

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save, ListFilter } from "lucide-react";
+import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save } from "lucide-react";
 import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { LancamentoAvaliadorAccordion } from "@/components/festival/LancamentoAvaliadorAccordion";
@@ -93,7 +93,6 @@ export function AbaLancamento({
   onChange: () => void | Promise<void>;
 }) {
   const [grupo, setGrupo] = useState<string>("");
-  const [ordem, setOrdem] = useState<"cadastro" | "alfabetica">("cadastro");
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
   const [busy, setBusy] = useState<string | null>(null);
@@ -103,20 +102,13 @@ export function AbaLancamento({
   const [salvosNoGrupo, setSalvosNoGrupo] = useState<Set<string>>(new Set());
   const grupoCarregado = useRef<string>("");
 
-  const quadrilhasOrdenadas = useMemo(() => {
-    if (ordem === "alfabetica") {
-      return [...quadrilhas].sort((a, b) => a.nome.localeCompare(b.nome));
-    }
-    return quadrilhas; // "cadastro" já vem do hook
-  }, [quadrilhas, ordem]);
-
   useEffect(() => {
-    if (quadrilhasOrdenadas.length === 0) return;
+    if (quadrilhas.length === 0) return;
     setGrupo((atual) => {
-      if (atual && quadrilhasOrdenadas.some((quadrilha) => quadrilha.nome === atual)) return atual;
-      return quadrilhasOrdenadas[0].nome;
+      if (atual && quadrilhas.some((quadrilha) => quadrilha.nome === atual)) return atual;
+      return quadrilhas[0].nome;
     });
-  }, [quadrilhasOrdenadas]);
+  }, [quadrilhas]);
 
   useEffect(() => {
     if (!grupo || jurados.length === 0) return;
@@ -320,24 +312,15 @@ export function AbaLancamento({
     setDirtyPenalidade(false);
     setBusyPenalidade(false);
     await onChange();
-    toast.success(`Penalidade do grupo \"${grupo}\" salva.`);
+    toast.success(`Penalidade do grupo "${grupo}" salva.`);
   }
 
   function trocarGrupo(novoGrupo: string) {
-    if (novoGrupo === "ordem_cadastro") {
-      setOrdem("cadastro");
-      return;
-    }
-    if (novoGrupo === "ordem_alfabetica") {
-      setOrdem("alfabetica");
-      return;
-    }
-
     if (novoGrupo === grupo) return;
 
     if (dirty.size > 0) {
       const confirmarTroca = confirm(
-        `Há ${dirty.size} avaliador(es) com notas não salvas em \"${grupo}\". Trocar de grupo mesmo assim?`,
+        `Há ${dirty.size} avaliador(es) com notas não salvas em "${grupo}". Trocar de grupo mesmo assim?`,
       );
       if (!confirmarTroca) return;
     }
@@ -384,20 +367,7 @@ export function AbaLancamento({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ordem_cadastro">
-                  <div className="flex items-center gap-2 text-primary font-semibold">
-                    <ListFilter className="h-3.5 w-3.5" />
-                    Ordenar por Cadastro
-                  </div>
-                </SelectItem>
-                <SelectItem value="ordem_alfabetica">
-                  <div className="flex items-center gap-2 text-primary font-semibold">
-                    <ListFilter className="h-3.5 w-3.5" />
-                    Ordenar Alfabeticamente
-                  </div>
-                </SelectItem>
-                <div className="my-1 h-px bg-muted" />
-                {quadrilhasOrdenadas.map((quadrilha) => (
+                {quadrilhas.map((quadrilha) => (
                   <SelectItem key={quadrilha.id} value={quadrilha.nome}>
                     {quadrilha.nome}
                   </SelectItem>

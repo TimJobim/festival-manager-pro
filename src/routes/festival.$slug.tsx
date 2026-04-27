@@ -177,12 +177,7 @@ function FestivalPainel() {
           </TabsContent>
 
           <TabsContent value="conferencia" className="mt-4">
-            <AbaConferencia
-              notas={notas}
-              jurados={jurados}
-              penalidades={penalidades}
-              quadrilhas={quadrilhas}
-            />
+            <AbaConferencia notas={notas} jurados={jurados} penalidades={penalidades} />
           </TabsContent>
 
           <TabsContent value="classificacao" className="mt-4">

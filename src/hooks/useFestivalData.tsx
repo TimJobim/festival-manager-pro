@@ -12,6 +12,7 @@ export type Festival = {
   categoria: string;
   data_inicio: string;
   data_fim: string;
+  observacoes: string | null;
   presidente: string | null;
   j1: string | null;
   j2: string | null;

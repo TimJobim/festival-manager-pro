@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -11,9 +12,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Users, Pencil, Save, X } from "lucide-react";
+import { Plus, Trash2, Users, Pencil, Save, X, AlertCircle, ChevronUp, ChevronDown } from "lucide-react";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { formatDateBR, getQuadrilhaBaseNome, getQuadrilhaLabel } from "@/lib/fequajuce";
 
@@ -22,12 +28,14 @@ export function AbaQuadrilhas({
   quadrilhas,
   cidadePadrao,
   dataPadrao,
+  observacoes,
   onChange,
 }: {
   festivalId: string;
   quadrilhas: Quadrilha[];
   cidadePadrao: string;
   dataPadrao: string;
+  observacoes: string;
   onChange: () => void;
 }) {
   const [nome, setNome] = useState("");
@@ -262,6 +270,96 @@ export function AbaQuadrilhas({
           </div>
         )}
       </Card>
+
+      {/* Observações Gerais */}
+      <ObservacoesGerais
+        festivalId={festivalId}
+        observacoesIniciais={observacoes}
+        onChange={onChange}
+      />
     </div>
+  );
+}
+
+function ObservacoesGerais({
+  festivalId,
+  observacoesIniciais,
+  onChange,
+}: {
+  festivalId: string;
+  observacoesIniciais: string;
+  onChange: () => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [texto, setTexto] = useState(observacoesIniciais);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setTexto(observacoesIniciais);
+  }, [observacoesIniciais]);
+
+  async function salvar() {
+    setBusy(true);
+    const { error } = await supabase
+      .from("festivais")
+      .update({ observacoes: texto })
+      .eq("id", festivalId);
+    setBusy(false);
+    if (error) toast.error("Erro ao salvar observações: " + error.message);
+    else {
+      toast.success("Observações salvas com sucesso!");
+      onChange();
+    }
+  }
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <Card className="border-amber-300/40 bg-card p-0 overflow-hidden">
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between px-6 py-4 text-left hover:bg-muted/30 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-amber-500" />
+              <h3 className="font-display text-base font-bold">
+                Observações Gerais (Opcional)
+              </h3>
+            </div>
+            {open ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
+          </button>
+        </CollapsibleTrigger>
+
+        <CollapsibleContent>
+          <div className="border-t border-border/40 px-6 pb-5 pt-3">
+            <p className="mb-3 text-sm text-muted-foreground">
+              Registre abaixo quaisquer ocorrências que afetem grupos ou o festival como um todo.
+              Essas observações constarão na auditoria final.
+            </p>
+            <Textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Ex: quadrilha foi penalizada, houve atraso na apresentação..."
+              rows={5}
+              className="resize-y"
+            />
+            <div className="mt-3 flex justify-end">
+              <Button
+                onClick={salvar}
+                disabled={busy}
+                className="bg-gradient-primary"
+              >
+                <Save className="mr-2 h-4 w-4" />
+                {busy ? "Salvando..." : "Salvar Observações"}
+              </Button>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }

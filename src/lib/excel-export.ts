@@ -156,7 +156,8 @@ export function exportarAuditoria(
   notas: Nota[],
   penalidades: Penalidade[],
   jurados: string[],
-  notasRpf: NotaRpf[] = []
+  notasRpf: NotaRpf[] = [],
+  observacoes: string = ""
 ): Blob {
   const wb = XLSX.utils.book_new();
 
@@ -355,6 +356,33 @@ export function exportarAuditoria(
     ];
 
     XLSX.utils.book_append_sheet(wb, wsRpf, "RPF");
+  }
+
+  // ─── Observações do Festival ───
+  if (observacoes && observacoes.trim()) {
+    const obsRows: (string | number | null)[][] = [
+      ["FEQUAJUCE - Auditoria Oficial"],
+      [`Festival: ${info.nome} | Categoria: ${info.categoria}`],
+      [`Data: ${info.data_inicio} a ${info.data_fim}`],
+      [`Presidente: ${info.presidente} | Relatório: Observações do Festival`],
+      [],
+      ["Relatório de Ocorrências e Observações Gerais:"],
+      [observacoes.trim()],
+    ];
+    const wsObs = XLSX.utils.aoa_to_sheet(obsRows);
+    if (wsObs["A1"]) wsObs["A1"].s = HEADER_STYLE;
+    if (wsObs["A2"]) wsObs["A2"].s = SUBHEADER_STYLE;
+    if (wsObs["A3"]) wsObs["A3"].s = SUBHEADER_STYLE;
+    if (wsObs["A4"]) wsObs["A4"].s = SUBHEADER_STYLE;
+    // Título da seção em negrito
+    const obsLabelCell = XLSX.utils.encode_cell({ r: 5, c: 0 });
+    if (wsObs[obsLabelCell]) wsObs[obsLabelCell].s = { font: { bold: true, sz: 11 } };
+    // Texto das observações em negrito
+    const obsTextCell = XLSX.utils.encode_cell({ r: 6, c: 0 });
+    if (wsObs[obsTextCell]) wsObs[obsTextCell].s = { font: { bold: true, sz: 11 } };
+    // Largura generosa
+    wsObs["!cols"] = [{ wch: 80 }];
+    XLSX.utils.book_append_sheet(wb, wsObs, "Observacoes");
   }
 
   const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });

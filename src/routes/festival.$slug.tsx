@@ -161,6 +161,7 @@ function FestivalPainel() {
               quadrilhas={quadrilhas}
               cidadePadrao={festival.cidade}
               dataPadrao={festival.data_inicio}
+              observacoes={festival.observacoes ?? ""}
               onChange={reload}
             />
           </TabsContent>

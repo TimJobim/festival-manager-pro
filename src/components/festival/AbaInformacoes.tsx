@@ -153,11 +153,7 @@ export function AbaInformacoes({
           </div>
         ))}
 
-        <div className="sm:col-span-2 mt-4 flex flex-col sm:flex-row gap-4 justify-between items-center border-t border-border/40 pt-6">
-          <Button type="submit" disabled={busy} className="bg-gradient-primary w-full sm:w-auto">
-            <Save className="mr-2 h-4 w-4" /> {busy ? "Salvando..." : "Salvar informações"}
-          </Button>
-
+        <div className="sm:col-span-2 mt-4 flex flex-col-reverse sm:flex-row gap-3 justify-end items-center border-t border-border/40 pt-6">
           {isAdmin && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -181,6 +177,10 @@ export function AbaInformacoes({
               </AlertDialogContent>
             </AlertDialog>
           )}
+
+          <Button type="submit" disabled={busy} className="bg-gradient-primary w-full sm:w-auto">
+            <Save className="mr-2 h-4 w-4" /> {busy ? "Salvando..." : "Salvar informações"}
+          </Button>
         </div>
       </form>
     </Card>

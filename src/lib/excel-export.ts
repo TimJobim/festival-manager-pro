@@ -194,6 +194,7 @@ export function exportarAuditoria(
   observacoes: string = ""
 ): Blob {
   const wb = XLSX.utils.book_new();
+  const headerCells = ["A1", "A2", "A3", "A4"];
 
   function addAuditHeader(rows: (string | number | null)[][], titulo: string): (string | number | null)[][] {
     return [
@@ -228,7 +229,13 @@ export function exportarAuditoria(
 
     const all = addAuditHeader([headers, ...rows], `Classificação - ${cat}`);
     const ws = XLSX.utils.aoa_to_sheet(all);
-    if (ws["A1"]) ws["A1"].s = HEADER_STYLE;
+    headerCells.forEach((c, idx) => {
+      if (ws[c]) ws[c].s = idx === 0 ? HEADER_STYLE : SUBHEADER_STYLE;
+    });
+    for (let c = 0; c < headers.length; c++) {
+      const cell = XLSX.utils.encode_cell({ r: 5, c });
+      if (ws[cell]) ws[cell].s = TABLE_HEADER_STYLE;
+    }
     autoFitWorksheetColumns(ws, 5);
     XLSX.utils.book_append_sheet(wb, ws, `Classif_${safeCat(cat).slice(0, 20)}`);
   }
@@ -267,7 +274,13 @@ export function exportarAuditoria(
   const wsDesc = XLSX.utils.aoa_to_sheet(
     addAuditHeader([descarteHeaders, ...descarteRows], "Matriz de Descartes")
   );
-  if (wsDesc["A1"]) wsDesc["A1"].s = HEADER_STYLE;
+  headerCells.forEach((c, idx) => {
+    if (wsDesc[c]) wsDesc[c].s = idx === 0 ? HEADER_STYLE : SUBHEADER_STYLE;
+  });
+  for (let c = 0; c < descarteHeaders.length; c++) {
+    const cell = XLSX.utils.encode_cell({ r: 5, c });
+    if (wsDesc[cell]) wsDesc[cell].s = TABLE_HEADER_STYLE;
+  }
   autoFitWorksheetColumns(wsDesc, 5);
   XLSX.utils.book_append_sheet(wb, wsDesc, "Matriz_Descartes");
 
@@ -288,7 +301,13 @@ export function exportarAuditoria(
   const wsNotas = XLSX.utils.aoa_to_sheet(
     addAuditHeader([notasHeaders, ...notasRows], "Notas Lançadas")
   );
-  if (wsNotas["A1"]) wsNotas["A1"].s = HEADER_STYLE;
+  headerCells.forEach((c, idx) => {
+    if (wsNotas[c]) wsNotas[c].s = idx === 0 ? HEADER_STYLE : SUBHEADER_STYLE;
+  });
+  for (let c = 0; c < notasHeaders.length; c++) {
+    const cell = XLSX.utils.encode_cell({ r: 5, c });
+    if (wsNotas[cell]) wsNotas[cell].s = TABLE_HEADER_STYLE;
+  }
   autoFitWorksheetColumns(wsNotas, 5);
   XLSX.utils.book_append_sheet(wb, wsNotas, "Notas_Lancadas");
 
@@ -297,7 +316,13 @@ export function exportarAuditoria(
   const wsPen = XLSX.utils.aoa_to_sheet(
     addAuditHeader([["Grupo", "Pontos"], ...penRows], "Penalidades Aplicadas")
   );
-  if (wsPen["A1"]) wsPen["A1"].s = HEADER_STYLE;
+  headerCells.forEach((c, idx) => {
+    if (wsPen[c]) wsPen[c].s = idx === 0 ? HEADER_STYLE : SUBHEADER_STYLE;
+  });
+  for (let c = 0; c < 2; c++) {
+    const cell = XLSX.utils.encode_cell({ r: 5, c });
+    if (wsPen[cell]) wsPen[cell].s = TABLE_HEADER_STYLE;
+  }
   autoFitWorksheetColumns(wsPen, 5);
   XLSX.utils.book_append_sheet(wb, wsPen, "Penalidades");
 

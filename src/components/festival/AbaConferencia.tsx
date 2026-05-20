@@ -35,8 +35,19 @@ export function AbaConferencia({
   // Obter rankings para ordenar as quadrilhas
   const rankings = useMemo(() => {
     const r: Record<string, ReturnType<typeof processarRanking>> = {};
+    
+    // Processa QUADRILHA primeiro para obter as posições para o desempate dos destaques (Art. 39)
+    const quadrilhaRanking = processarRanking(espelho, "QUADRILHA", penalidades);
+    r["QUADRILHA"] = quadrilhaRanking;
+
+    const quadrilhaPosicoes: Record<string, number> = {};
+    quadrilhaRanking.forEach((item) => {
+      quadrilhaPosicoes[item.quadrilha] = item.posicao;
+    });
+
     for (const c of CATEGORIAS) {
-      r[c] = processarRanking(espelho, c, penalidades);
+      if (c === "QUADRILHA") continue;
+      r[c] = processarRanking(espelho, c, penalidades, quadrilhaPosicoes);
     }
     return r;
   }, [espelho, penalidades]);

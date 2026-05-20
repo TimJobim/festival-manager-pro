@@ -167,6 +167,7 @@ export type RankingLinha = {
   desempateRainha?: number;
   brutoRainha?: number;
   totalBrutoGeral?: number;
+  posicaoQuadrilha?: number;
 };
 
 /**
@@ -214,7 +215,8 @@ function compararPorCriterios(
 export function processarRanking(
   espelho: EspelhoLinha[],
   categoria: string,
-  penalidades: Penalidade[]
+  penalidades: Penalidade[],
+  quadrilhaPosicoes?: Record<string, number>
 ): RankingLinha[] {
   const subOrdem = ORDEM_SUBQUESITOS[categoria];
   const linhas = espelho.filter((l) => l.categoria === categoria);
@@ -269,6 +271,8 @@ export function processarRanking(
       linha.desempateRainha = globais.validos[g]?.["RAINHA/PRINCESA"] || 0;
       linha.brutoRainha = globais.brutos[g]?.["RAINHA/PRINCESA"] || 0;
       linha.totalBrutoGeral = globais.totalBrutoGeral[g] || 0;
+    } else {
+      linha.posicaoQuadrilha = quadrilhaPosicoes ? (quadrilhaPosicoes[g] ?? 999) : 999;
     }
 
     return linha;
@@ -302,8 +306,11 @@ export function processarRanking(
       dados.map((d) => d.totalBrutoGeral || 0)
     );
   } else {
-    criteriosNomes.push("Total Bruto");
-    criteriosVals.push(dados.map((d) => d.totalBruto || 0));
+    criteriosNomes.push("Total Bruto", "Melhor Quadrilha");
+    criteriosVals.push(
+      dados.map((d) => d.totalBruto || 0),
+      dados.map((d) => 1000 - (d.posicaoQuadrilha ?? 999))
+    );
   }
 
   const indices = dados.map((_, i) => i);
@@ -340,6 +347,7 @@ export function processarRanking(
           else if (nome === "TOTAL BRUTO GERAL")
             txt = "Soma Bruta Geral (Art. 37)";
           else if (nome === "Total Bruto") txt = "Soma Bruta (Art. 38)";
+          else if (nome === "Melhor Quadrilha") txt = "Melhor Quadrilha (Art. 39)";
           ordenados[x].desempate = txt;
           break;
         }

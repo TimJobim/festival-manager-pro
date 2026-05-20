@@ -348,7 +348,7 @@ export function processarRanking(
             txt = "Soma Bruta Geral (Art. 37)";
           else if (nome === "Total Bruto") txt = "Soma Bruta (Art. 38)";
           else if (nome === "Melhor Quadrilha") txt = "Melhor Quadrilha (Art. 39)";
-          ordenados[x].desempate = txt;
+          ordenados[x - 1].desempate = txt;
           break;
         }
       }

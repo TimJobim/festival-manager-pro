@@ -53,6 +53,42 @@ function safeCat(cat: string): string {
   return cat.replace(/[\[\]:*?/\\]/g, "_");
 }
 
+function autoFitWorksheetColumns(
+  ws: XLSX.WorkSheet,
+  startRow: number = 5,
+  minWidth: number = 12,
+  maxWidth: number = 60,
+  padding: number = 3
+) {
+  if (!ws["!ref"]) return;
+  const range = XLSX.utils.decode_range(ws["!ref"]);
+  const colWidths: Record<number, number> = {};
+
+  for (let r = startRow; r <= range.e.r; r++) {
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const cellRef = XLSX.utils.encode_cell({ r, c });
+      const cell = ws[cellRef];
+      if (cell) {
+        const valStr = cell.w || (cell.v !== undefined && cell.v !== null ? String(cell.v) : "");
+        if (valStr.length > 0) {
+          const lines = valStr.split("\n");
+          const maxLineLen = Math.max(...lines.map((line) => line.length));
+          colWidths[c] = Math.max(colWidths[c] || minWidth, maxLineLen + padding);
+        }
+      }
+    }
+  }
+
+  const cols: { wch: number }[] = [];
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const width = colWidths[c] || minWidth;
+    cols.push({ wch: Math.min(width, maxWidth) });
+  }
+
+  ws["!cols"] = cols;
+}
+
+
 function buildSheetWithHeader(
   info: FestivalInfo,
   rows: (string | number | null)[][],
@@ -98,10 +134,8 @@ function buildSheetWithHeader(
     }
   }
 
-  // Larguras
-  ws["!cols"] = headerRow.map((h, i) =>
-    i === 1 ? { wch: 40 } : { wch: Math.max(12, h.length + 2) }
-  );
+  // Larguras automáticas
+  autoFitWorksheetColumns(ws, 5);
 
   return ws;
 }
@@ -195,6 +229,7 @@ export function exportarAuditoria(
     const all = addAuditHeader([headers, ...rows], `Classificação - ${cat}`);
     const ws = XLSX.utils.aoa_to_sheet(all);
     if (ws["A1"]) ws["A1"].s = HEADER_STYLE;
+    autoFitWorksheetColumns(ws, 5);
     XLSX.utils.book_append_sheet(wb, ws, `Classif_${safeCat(cat).slice(0, 20)}`);
   }
 
@@ -233,6 +268,7 @@ export function exportarAuditoria(
     addAuditHeader([descarteHeaders, ...descarteRows], "Matriz de Descartes")
   );
   if (wsDesc["A1"]) wsDesc["A1"].s = HEADER_STYLE;
+  autoFitWorksheetColumns(wsDesc, 5);
   XLSX.utils.book_append_sheet(wb, wsDesc, "Matriz_Descartes");
 
   // Notas brutas
@@ -253,6 +289,7 @@ export function exportarAuditoria(
     addAuditHeader([notasHeaders, ...notasRows], "Notas Lançadas")
   );
   if (wsNotas["A1"]) wsNotas["A1"].s = HEADER_STYLE;
+  autoFitWorksheetColumns(wsNotas, 5);
   XLSX.utils.book_append_sheet(wb, wsNotas, "Notas_Lancadas");
 
   // Penalidades
@@ -261,6 +298,7 @@ export function exportarAuditoria(
     addAuditHeader([["Grupo", "Pontos"], ...penRows], "Penalidades Aplicadas")
   );
   if (wsPen["A1"]) wsPen["A1"].s = HEADER_STYLE;
+  autoFitWorksheetColumns(wsPen, 5);
   XLSX.utils.book_append_sheet(wb, wsPen, "Penalidades");
 
   // ─── RPF (Relatórios de Participação do Festival) ───
@@ -349,11 +387,8 @@ export function exportarAuditoria(
       if (wsRpf[cell]) wsRpf[cell].s = TABLE_HEADER_STYLE;
     }
 
-    // Larguras
-    wsRpf["!cols"] = [
-      { wch: 40 },
-      ...Array(Math.max(RPF_CATEGORIAS_GRUPO.length, RPF_CATEGORIAS_COMISSAO.length) + 1).fill({ wch: 18 }),
-    ];
+    // Larguras automáticas
+    autoFitWorksheetColumns(wsRpf, 5);
 
     XLSX.utils.book_append_sheet(wb, wsRpf, "RPF");
   }
@@ -380,8 +415,8 @@ export function exportarAuditoria(
     // Texto das observações em negrito
     const obsTextCell = XLSX.utils.encode_cell({ r: 6, c: 0 });
     if (wsObs[obsTextCell]) wsObs[obsTextCell].s = { font: { bold: true, sz: 11 } };
-    // Largura generosa
-    wsObs["!cols"] = [{ wch: 80 }];
+    // Largura generosa e automática (limite de 80)
+    autoFitWorksheetColumns(wsObs, 5, 12, 80);
     XLSX.utils.book_append_sheet(wb, wsObs, "Observacoes");
   }
 

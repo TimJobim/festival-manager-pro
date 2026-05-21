@@ -66,8 +66,8 @@ function Dashboard() {
   }, [loading, user, navigate]);
 
   useEffect(() => {
-    if (user) loadFestivais();
-  }, [user]);
+    if (user?.id) loadFestivais();
+  }, [user?.id]);
 
   async function loadFestivais() {
     setCarregando(true);
@@ -207,6 +207,7 @@ function Dashboard() {
                     value={novoNome}
                     onChange={(e) => setNovoNome(e.target.value)}
                     placeholder="Ex: I Festival de Quadrilhas de Fortaleza"
+                    autoComplete="off"
                   />
                 </div>
                 <div>

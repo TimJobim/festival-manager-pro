@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, FileSpreadsheet, Trophy } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import {
   CATEGORIAS,
   ORDEM_SUBQUESITOS,
@@ -88,7 +88,7 @@ export function AbaClassificacao({
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold flex items-center gap-2">
-              <Trophy className="h-6 w-6 text-gold" /> Classificação
+              Classificação
             </h2>
           </div>
           <div className="flex gap-2">

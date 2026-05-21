@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -26,45 +26,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const initialLoadDone = useRef(false);
+  const loadingRef = useRef(0); // counter to track concurrent loadProfile calls
 
-  useEffect(() => {
-    // 1. Listener PRIMEIRO (regra Supabase)
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      if (newSession?.user) {
-        await loadProfile(newSession.user.id);
-      } else {
-        setProfile(null);
-        setIsAdmin(false);
-        setLoading(false);
-      }
-    });
-
-    // 2. Depois resgata sessão atual
-    supabase.auth.getSession().then(async ({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        await loadProfile(s.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  async function loadProfile(uid: string) {
+  const loadProfile = useCallback(async (uid: string) => {
+    const ticket = ++loadingRef.current;
     setLoading(true);
     try {
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", uid)
-        .maybeSingle();
-      
-      // Converte o retorno para Profile com approved garantido
+      const [{ data: prof }, { data: roles }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+      ]);
+
+      // Only apply the result if this is still the latest call
+      if (ticket !== loadingRef.current) return;
+
       if (prof) {
         setProfile({
           id: prof.id,
@@ -76,17 +52,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
       }
 
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", uid);
       setIsAdmin((roles ?? []).some((r) => r.role === "admin"));
     } catch (e) {
       console.error("Erro ao carregar perfil:", e);
+      if (ticket !== loadingRef.current) return;
+      setProfile(null);
+      setIsAdmin(false);
     } finally {
-      setLoading(false);
+      if (ticket === loadingRef.current) {
+        setLoading(false);
+      }
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    // 1. Listener PRIMEIRO (regra Supabase)
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+      // Skip the first listener event — let getSession handle the initial load
+      if (!initialLoadDone.current) return;
+
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+      if (newSession?.user) {
+        await loadProfile(newSession.user.id);
+      } else {
+        setProfile(null);
+        setIsAdmin(false);
+        setLoading(false);
+      }
+    });
+
+    // 2. Depois resgata sessão atual (single initial load)
+    supabase.auth.getSession().then(async ({ data: { session: s } }) => {
+      initialLoadDone.current = true;
+      setSession(s);
+      setUser(s?.user ?? null);
+      if (s?.user) {
+        await loadProfile(s.user.id);
+      } else {
+        setLoading(false);
+      }
+    });
+
+    return () => sub.subscription.unsubscribe();
+  }, [loadProfile]);
 
   async function signOut() {
     setLoading(true);

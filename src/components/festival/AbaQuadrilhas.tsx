@@ -22,6 +22,9 @@ import { toast } from "sonner";
 import { Plus, Trash2, Users, Pencil, Save, X, AlertCircle, ChevronUp, ChevronDown } from "lucide-react";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { formatDateBR, getQuadrilhaBaseNome, getQuadrilhaLabel } from "@/lib/fequajuce";
+import { CIDADES_CEARA } from "@/lib/cidades-ceara";
+import { useAuth } from "@/hooks/useAuth";
+
 
 export function AbaQuadrilhas({
   festivalId,
@@ -38,6 +41,7 @@ export function AbaQuadrilhas({
   observacoes: string;
   onChange: () => void;
 }) {
+  const { isAdmin } = useAuth();
   const [nome, setNome] = useState("");
   const [cidade, setCidade] = useState("");
   const [data, setData] = useState(dataPadrao);
@@ -164,7 +168,14 @@ export function AbaQuadrilhas({
               value={cidade}
               onChange={(e) => setCidade(e.target.value)}
               placeholder="Ex: Iracema"
+              list="cidades-ceara-quadrilhas"
+              autoComplete="off"
             />
+            <datalist id="cidades-ceara-quadrilhas">
+              {CIDADES_CEARA.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </div>
           <div>
             <Label>Apresentação</Label>
@@ -211,7 +222,12 @@ export function AbaQuadrilhas({
                             <Input value={eNome} onChange={(e) => setENome(e.target.value)} />
                           </TableCell>
                           <TableCell>
-                            <Input value={eCidade} onChange={(e) => setECidade(e.target.value)} />
+                            <Input
+                              value={eCidade}
+                              onChange={(e) => setECidade(e.target.value)}
+                              list="cidades-ceara-quadrilhas"
+                              autoComplete="off"
+                            />
                           </TableCell>
                           <TableCell>
                             <Input
@@ -251,14 +267,16 @@ export function AbaQuadrilhas({
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => remover(q.id, q.nome)}
-                              className="text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {isAdmin && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => remover(q.id, q.nome)}
+                                className="text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </TableCell>
                         </>
                       )}

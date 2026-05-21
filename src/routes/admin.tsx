@@ -43,6 +43,7 @@ type AdminUser = {
   nome: string;
   email: string;
   is_admin: boolean;
+  approved: boolean;
   created_at: string;
 };
 
@@ -96,6 +97,21 @@ function AdminPage() {
       return;
     }
     toast.success(makeAdmin ? "Usuário promovido a administrador" : "Permissão removida");
+    loadUsers();
+  }
+
+  async function approveUser(targetId: string, approved: boolean) {
+    setBusyId(targetId);
+    const { error } = await supabase.rpc("admin_approve_user", {
+      _target_user_id: targetId,
+      _approved: approved,
+    });
+    setBusyId(null);
+    if (error) {
+      toast.error("Erro ao alterar aprovação: " + error.message);
+      return;
+    }
+    toast.success(approved ? "Usuário aprovado com sucesso!" : "Aprovação suspensa");
     loadUsers();
   }
 
@@ -168,6 +184,7 @@ function AdminPage() {
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Email</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Permissão</TableHead>
                     <TableHead className="text-right">Ação</TableHead>
                   </TableRow>
@@ -179,6 +196,17 @@ function AdminPage() {
                       <TableRow key={u.id}>
                         <TableCell className="font-medium">{u.nome}</TableCell>
                         <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                        <TableCell>
+                          {u.approved ? (
+                            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-none font-semibold">
+                              Aprovado
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-amber-500 border-amber-500/40 font-semibold animate-pulse">
+                              Pendente
+                            </Badge>
+                          )}
+                        </TableCell>
                         <TableCell>
                           {u.is_admin ? (
                             <Badge className="bg-primary text-primary-foreground">
@@ -193,6 +221,27 @@ function AdminPage() {
                             <span className="text-xs text-muted-foreground">Você</span>
                           ) : (
                             <div className="flex justify-end gap-2">
+                              {!u.approved ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-emerald-500/50 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
+                                  disabled={busyId === u.id}
+                                  onClick={() => approveUser(u.id, true)}
+                                >
+                                  Aprovar
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-amber-500/50 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+                                  disabled={busyId === u.id}
+                                  onClick={() => approveUser(u.id, false)}
+                                >
+                                  Suspender
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant={u.is_admin ? "outline" : "default"}
@@ -234,7 +283,7 @@ function AdminPage() {
                   })}
                   {users.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                      <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                         Nenhum usuário cadastrado.
                       </TableCell>
                     </TableRow>

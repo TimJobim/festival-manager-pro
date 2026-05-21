@@ -54,6 +54,9 @@ export type Penalidade = {
   festival_id: string;
   grupo: string;
   pontos: number;
+  destaque_marcador?: boolean;
+  destaque_rainha?: boolean;
+  destaque_noivos?: boolean;
 };
 
 // Linha do espelho consolidado: subcategoria x jurados, mais soma válida/bruta/descarte
@@ -240,7 +243,9 @@ export function processarRanking(
     g.totalBruto = r1(g.totalBruto + l.somaBruta);
   }
 
-  const penDict = new Map(penalidades.map((p) => [p.grupo, p.pontos]));
+  const penMap = new Map<string, Penalidade>(
+    penalidades.map((p) => [p.grupo, p])
+  );
   const globais = calcularGlobaisDesempate(espelho);
 
   const grupos = Array.from(porGrupo.keys());
@@ -249,15 +254,31 @@ export function processarRanking(
     const somaInicial = r1(
       subOrdem.reduce((acc, s) => acc + (sub[s] || 0), 0)
     );
-    const penalidade = r1(penDict.get(g) || 0);
-    const totalValido =
-      categoria === "QUADRILHA" ? r1(somaInicial - penalidade) : somaInicial;
+
+    const penObj = penMap.get(g);
+    const pontosBase = penObj?.pontos || 0;
+    const pm = penObj?.destaque_marcador ? 1.0 : 0.0;
+    const pr = penObj?.destaque_rainha ? 1.0 : 0.0;
+    const pn = penObj?.destaque_noivos ? 1.0 : 0.0;
+
+    let penalidadeCategoria = 0;
+    if (categoria === "QUADRILHA") {
+      penalidadeCategoria = pontosBase + pm + pr + pn;
+    } else if (categoria === "MARCADOR") {
+      penalidadeCategoria = pm;
+    } else if (categoria === "RAINHA/PRINCESA") {
+      penalidadeCategoria = pr;
+    } else if (categoria === "CASAL DE NOIVOS") {
+      penalidadeCategoria = pn;
+    }
+
+    const totalValido = r1(somaInicial - penalidadeCategoria);
 
     const linha: RankingLinha = {
       posicao: 0,
       quadrilha: g,
       totalValido,
-      penalidade: categoria === "QUADRILHA" ? penalidade : undefined,
+      penalidade: penalidadeCategoria > 0 ? penalidadeCategoria : undefined,
       totalBruto: porGrupo.get(g)!.totalBruto,
       subnotas: sub,
       desempate: "",

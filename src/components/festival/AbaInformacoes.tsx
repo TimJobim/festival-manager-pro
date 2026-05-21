@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Save, Trash2 } from "lucide-react";
+import { CIDADES_CEARA } from "@/lib/cidades-ceara";
 import {
   Select,
   SelectContent,
@@ -112,7 +113,18 @@ export function AbaInformacoes({
         </div>
         <div>
           <Label>Cidade</Label>
-          <Input value={form.cidade} onChange={(e) => set("cidade", e.target.value)} required />
+          <Input
+            value={form.cidade}
+            onChange={(e) => set("cidade", e.target.value)}
+            required
+            list="cidades-ceara-info"
+            autoComplete="off"
+          />
+          <datalist id="cidades-ceara-info">
+            {CIDADES_CEARA.map((cidade) => (
+              <option key={cidade} value={cidade} />
+            ))}
+          </datalist>
         </div>
         <div>
           <Label>Categoria</Label>

@@ -225,26 +225,28 @@ export function AbaRPF({
 
   async function salvarGrupo(avaliador: string) {
     setBusyGrupo(avaliador);
-    await supabase
-      .from("notas_rpf")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("tipo", "grupo")
-      .eq("avaliador", avaliador);
+    try {
+      await supabase
+        .from("notas_rpf")
+        .delete()
+        .eq("festival_id", festivalId)
+        .eq("tipo", "grupo")
+        .eq("avaliador", avaliador);
 
-    const notas = RPF_CATEGORIAS_GRUPO.map((cat) => ({
-      festival_id: festivalId,
-      tipo: "grupo" as const,
-      avaliador,
-      categoria: cat,
-      nota: valoresGrupos[avaliador]?.[cat] ?? NOTA_PADRAO,
-    }));
+      const notas = RPF_CATEGORIAS_GRUPO.map((cat) => ({
+        festival_id: festivalId,
+        tipo: "grupo" as const,
+        avaliador,
+        categoria: cat,
+        nota: valoresGrupos[avaliador]?.[cat] ?? NOTA_PADRAO,
+      }));
 
-    const { error } = await supabase.from("notas_rpf").insert(notas);
-    setBusyGrupo(null);
-    if (error) {
-      toast.error("Erro ao salvar: " + error.message);
-    } else {
+      const { error } = await supabase.from("notas_rpf").insert(notas);
+      
+      if (error) {
+        throw error;
+      }
+
       const temNotaMenorQue8 = RPF_CATEGORIAS_GRUPO.some(
         (cat) => (valoresGrupos[avaliador]?.[cat] ?? NOTA_PADRAO) < 8
       );
@@ -258,35 +260,41 @@ export function AbaRPF({
         return n;
       });
       await onChange();
+    } catch (error: any) {
+      toast.error("Erro ao salvar: " + (error.message || "Erro desconhecido"));
+    } finally {
+      setBusyGrupo(null);
     }
   }
 
   async function salvarTodosGrupos() {
     setSalvandoGrupos(true);
-    await supabase
-      .from("notas_rpf")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("tipo", "grupo");
+    try {
+      await supabase
+        .from("notas_rpf")
+        .delete()
+        .eq("festival_id", festivalId)
+        .eq("tipo", "grupo");
 
-    const notas = [];
-    for (const g of nomesGrupos) {
-      for (const cat of RPF_CATEGORIAS_GRUPO) {
-        notas.push({
-          festival_id: festivalId,
-          tipo: "grupo" as const,
-          avaliador: g,
-          categoria: cat,
-          nota: valoresGrupos[g]?.[cat] ?? NOTA_PADRAO,
-        });
+      const notas = [];
+      for (const g of nomesGrupos) {
+        for (const cat of RPF_CATEGORIAS_GRUPO) {
+          notas.push({
+            festival_id: festivalId,
+            tipo: "grupo" as const,
+            avaliador: g,
+            categoria: cat,
+            nota: valoresGrupos[g]?.[cat] ?? NOTA_PADRAO,
+          });
+        }
       }
-    }
 
-    const { error } = await supabase.from("notas_rpf").insert(notas);
-    setSalvandoGrupos(false);
-    if (error) {
-      toast.error("Erro ao salvar: " + error.message);
-    } else {
+      const { error } = await supabase.from("notas_rpf").insert(notas);
+      
+      if (error) {
+        throw error;
+      }
+
       let temNotaMenorQue8 = false;
       for (const g of nomesGrupos) {
         for (const cat of RPF_CATEGORIAS_GRUPO) {
@@ -302,35 +310,41 @@ export function AbaRPF({
       toast.success("Avaliações dos grupos salvas.");
       setDirtyGrupos(new Set());
       await onChange();
+    } catch (error: any) {
+      toast.error("Erro ao salvar: " + (error.message || "Erro desconhecido"));
+    } finally {
+      setSalvandoGrupos(false);
     }
   }
 
   async function salvarTodasComissoes() {
     setSalvandoComissoes(true);
-    await supabase
-      .from("notas_rpf")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("tipo", "comissao");
+    try {
+      await supabase
+        .from("notas_rpf")
+        .delete()
+        .eq("festival_id", festivalId)
+        .eq("tipo", "comissao");
 
-    const notas = [];
-    for (const m of membrosComissao) {
-      for (const cat of RPF_CATEGORIAS_COMISSAO) {
-        notas.push({
-          festival_id: festivalId,
-          tipo: "comissao" as const,
-          avaliador: m,
-          categoria: cat,
-          nota: valoresComissao[m]?.[cat] ?? NOTA_PADRAO,
-        });
+      const notas = [];
+      for (const m of membrosComissao) {
+        for (const cat of RPF_CATEGORIAS_COMISSAO) {
+          notas.push({
+            festival_id: festivalId,
+            tipo: "comissao" as const,
+            avaliador: m,
+            categoria: cat,
+            nota: valoresComissao[m]?.[cat] ?? NOTA_PADRAO,
+          });
+        }
       }
-    }
 
-    const { error } = await supabase.from("notas_rpf").insert(notas);
-    setSalvandoComissoes(false);
-    if (error) {
-      toast.error("Erro ao salvar: " + error.message);
-    } else {
+      const { error } = await supabase.from("notas_rpf").insert(notas);
+      
+      if (error) {
+        throw error;
+      }
+
       let temNotaMenorQue8 = false;
       for (const m of membrosComissao) {
         for (const cat of RPF_CATEGORIAS_COMISSAO) {
@@ -346,6 +360,10 @@ export function AbaRPF({
       toast.success("Avaliações da comissão salvas.");
       setDirtyComissao(new Set());
       await onChange();
+    } catch (error: any) {
+      toast.error("Erro ao salvar: " + (error.message || "Erro desconhecido"));
+    } finally {
+      setSalvandoComissoes(false);
     }
   }
 

@@ -70,7 +70,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function ApprovalBarrier({ children }: { children: React.ReactNode }) {
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, isAdmin, loading, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -85,11 +85,16 @@ function ApprovalBarrier({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Admins sempre passam — não precisam de aprovação
+  if (isAdmin) {
+    return <>{children}</>;
+  }
+
   // Se está autenticado, mas a conta não foi aprovada pelo admin
   if (user && profile && !profile.approved) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-        <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-gold/30 bg-gradient-card p-8 text-center shadow-elegant">
+        <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-gold/30 bg-card p-8 text-center shadow-elegant">
           <div className="absolute -right-16 -top-16 h-32 w-32 rounded-full bg-gold/10 blur-2xl" />
           <div className="absolute -left-16 -bottom-16 h-32 w-32 rounded-full bg-primary/10 blur-2xl" />
 
@@ -104,18 +109,18 @@ function ApprovalBarrier({ children }: { children: React.ReactNode }) {
           </h2>
           
           <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-            Olá, <strong className="text-white">{profile.nome}</strong>! Sua conta como presidente de mesa foi criada com sucesso.
+            Olá, <strong className="text-foreground">{profile.nome}</strong>! Sua conta como presidente de mesa foi criada com sucesso.
           </p>
 
           <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-            Por medida de segurança, o acesso necessita ser <strong>verificado e autorizado por um administrador</strong>.
+            Por medida de segurança, o acesso necessita ser <strong className="text-foreground">verificado e autorizado por um administrador</strong>.
           </p>
 
-          <div className="my-6 rounded-lg bg-gold/10 border border-gold/20 p-4 text-center">
-            <p className="text-xs font-semibold text-gold/90 uppercase tracking-wider">
+          <div className="my-6 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300/40 dark:border-amber-700/40 p-4 text-center">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
               Status da Conta
             </p>
-            <p className="mt-1 text-sm font-bold text-white flex items-center justify-center gap-1.5">
+            <p className="mt-1 text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center justify-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping" />
               Sala de Espera Ativa
             </p>
@@ -128,7 +133,7 @@ function ApprovalBarrier({ children }: { children: React.ReactNode }) {
           <div className="mt-8 flex justify-center">
             <button
               onClick={signOut}
-              className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 px-6 py-2.5 text-sm font-semibold text-white transition-all shadow-soft"
+              className="inline-flex items-center justify-center rounded-lg border border-border bg-secondary hover:bg-secondary/80 px-6 py-2.5 text-sm font-semibold text-foreground transition-all shadow-soft"
             >
               Sair da Conta
             </button>
@@ -140,6 +145,7 @@ function ApprovalBarrier({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
 
 function RootComponent() {
   return (

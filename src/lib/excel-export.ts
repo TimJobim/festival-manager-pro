@@ -152,7 +152,7 @@ export function exportarResultadosOficiais(
     const headers =
       cat === "QUADRILHA"
         ? ["Posição", "Quadrilha", "TOTAL VÁLIDO", "Penalidade", "Desempate"]
-        : ["Posição", "Quadrilha", "TOTAL VÁLIDO", "Desempate"];
+        : ["Posição", "Quadrilha", "TOTAL VÁLIDO", "Penalidade", "Desempate"];
 
     const rows = ranking.map((r) => {
       if (cat === "QUADRILHA") {
@@ -168,6 +168,7 @@ export function exportarResultadosOficiais(
         r.posicao,
         r.quadrilha,
         r.totalValido.toFixed(1),
+        (r.penalidade || 0).toFixed(1),
         r.desempate || "",
       ];
     });
@@ -211,9 +212,7 @@ export function exportarAuditoria(
   for (const [cat, ranking] of Object.entries(resultadosPorCategoria)) {
     if (ranking.length === 0) continue;
     const subOrdem = ORDEM_SUBQUESITOS[cat];
-    const headers = ["Posição", "Quadrilha", "TOTAL VÁLIDO", ...subOrdem];
-    if (cat === "QUADRILHA") headers.push("Penalidade");
-    headers.push("Desempate");
+    const headers = ["Posição", "Quadrilha", "TOTAL VÁLIDO", ...subOrdem, "Penalidade", "Desempate"];
 
     const rows = ranking.map((r) => {
       const base: (string | number)[] = [
@@ -221,9 +220,9 @@ export function exportarAuditoria(
         r.quadrilha,
         r.totalValido.toFixed(1),
         ...subOrdem.map((s) => (r.subnotas[s] || 0).toFixed(1)),
+        (r.penalidade || 0).toFixed(1),
+        r.desempate || ""
       ];
-      if (cat === "QUADRILHA") base.push((r.penalidade || 0).toFixed(1));
-      base.push(r.desempate || "");
       return base;
     });
 

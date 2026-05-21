@@ -180,9 +180,7 @@ function RankingDetalhado({
               {!isQuadrilha && (
                 <TableHead className="text-right text-[11px]">Total Bruto</TableHead>
               )}
-              {isQuadrilha && (
-                <TableHead className="text-right">Penal.</TableHead>
-              )}
+              <TableHead className="text-right">Penal.</TableHead>
               <TableHead className="text-[11px]">Desempate</TableHead>
             </TableRow>
           </TableHeader>
@@ -240,11 +238,9 @@ function RankingDetalhado({
                       {(r.totalBruto ?? 0).toFixed(1)}
                     </TableCell>
                   )}
-                  {isQuadrilha && (
-                    <TableCell className="text-right font-mono text-destructive">
-                      {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
-                    </TableCell>
-                  )}
+                  <TableCell className="text-right font-mono text-destructive">
+                    {(r.penalidade ?? 0) > 0 ? `-${r.penalidade!.toFixed(1)}` : "—"}
+                  </TableCell>
                   <TableCell className="text-[10px] text-muted-foreground">
                     {r.desempate || "—"}
                   </TableCell>

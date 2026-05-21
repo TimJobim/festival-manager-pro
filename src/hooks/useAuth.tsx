@@ -80,6 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Skip the first listener event — let getSession handle the initial load
       if (!initialLoadDone.current) return;
 
+      // Ignora TOKEN_REFRESHED — acontece ao voltar pra aba do navegador
+      // e não precisa recarregar o perfil (evita flash de loading)
+      if (_event === "TOKEN_REFRESHED") return;
+
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
@@ -108,18 +112,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   async function signOut() {
-    setLoading(true);
+    // Limpa o estado imediatamente — sem setar loading para evitar flash
+    currentUserIdRef.current = null;
+    setUser(null);
+    setSession(null);
+    setProfile(null);
+    setIsAdmin(false);
+    setLoading(false);
+
     try {
       await supabase.auth.signOut();
     } catch (error) {
       console.error("Erro ao sair:", error);
-    } finally {
-      currentUserIdRef.current = null;
-      setUser(null);
-      setSession(null);
-      setProfile(null);
-      setIsAdmin(false);
-      setLoading(false);
     }
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Nota, Penalidade } from "@/lib/fequajuce";
 import { getJuradosAtivos } from "@/lib/fequajuce";
@@ -37,8 +37,16 @@ export function useFestivalData(slug: string) {
   const [notasRpf, setNotasRpf] = useState<NotaRpf[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const initialLoaded = useRef(false);
 
   const reload = useCallback(async () => {
+    // Só mostra "Carregando festival..." no primeiro carregamento.
+    // Reloads subsequentes (após salvar notas) atualizam silenciosamente
+    // para evitar flash de loading que desmonta os componentes.
+    if (!initialLoaded.current) {
+      setLoading(true);
+    }
+
     // 1. Fetch festival by slug
     const { data: f, error: fe } = await supabase
       .from("festivais")
@@ -68,9 +76,13 @@ export function useFestivalData(slug: string) {
     setPenalidades((p ?? []) as Penalidade[]);
     setNotasRpf((rpf ?? []) as NotaRpf[]);
     setLoading(false);
+    initialLoaded.current = true;
   }, [slug]);
 
   useEffect(() => {
+    // Reseta quando muda de festival (slug diferente)
+    initialLoaded.current = false;
+    setLoading(true);
     reload();
   }, [reload]);
 

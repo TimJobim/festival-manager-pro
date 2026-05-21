@@ -8,16 +8,18 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { CATEGORIAS, ORDEM_SUBQUESITOS } from "@/lib/fequajuce";
-import { CheckCircle2, Minus, Plus, Save } from "lucide-react";
+import { CheckCircle2, Minus, Plus, Save, Check } from "lucide-react";
 
 function NotaInput({
   valor,
   isNotaBaixa,
+  isConfirmed,
   busy,
   onChange,
 }: {
   valor: number;
   isNotaBaixa: boolean;
+  isConfirmed: boolean;
   busy: boolean;
   onChange: (valor: string) => void;
 }) {
@@ -26,6 +28,16 @@ function NotaInput({
   useEffect(() => {
     setTexto(String(valor));
   }, [valor]);
+
+  const isDefaultTen = valor === 10;
+  let bgClass = "";
+  if (isNotaBaixa) {
+    bgClass = "bg-blue-800 text-white dark:bg-blue-900 dark:text-blue-100";
+  } else if (isDefaultTen && !isConfirmed) {
+    bgClass = "bg-sky-100 border-sky-300 text-sky-900 dark:bg-sky-950/60 dark:border-sky-800 dark:text-sky-200";
+  } else {
+    bgClass = "bg-background text-foreground border-border";
+  }
 
   return (
     <Input
@@ -48,9 +60,7 @@ function NotaInput({
           setTexto(String(valor));
         }
       }}
-      className={`h-8 px-1 text-center font-mono text-xs font-bold ${
-        isNotaBaixa ? "bg-blue-800 text-white dark:bg-blue-900 dark:text-blue-100" : ""
-      }`}
+      className={`h-8 px-1 text-center font-mono text-xs font-bold transition-colors duration-200 ${bgClass}`}
       disabled={busy}
     />
   );
@@ -63,6 +73,7 @@ type Props = {
   dirty: boolean;
   grupo: string;
   jurado: string;
+  isOpen: boolean;
   onAdjust: (jurado: string, cat: string, sub: string, delta: number) => void;
   onSave: (jurado: string) => void;
   onSetNota: (jurado: string, cat: string, sub: string, valor: string) => void;
@@ -79,6 +90,7 @@ export function LancamentoAvaliadorAccordion({
   dirty,
   grupo,
   jurado,
+  isOpen,
   onAdjust,
   onSave,
   onSetNota,
@@ -86,6 +98,12 @@ export function LancamentoAvaliadorAccordion({
   step,
   valores,
 }: Props) {
+  const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setConfirmed({});
+  }, [grupo, isOpen]);
+
   return (
     <AccordionItem
       value={jurado}
@@ -127,6 +145,8 @@ export function LancamentoAvaliadorAccordion({
                 {ORDEM_SUBQUESITOS[cat].map((sub) => {
                   const valor = valores[cat]?.[sub] ?? 10;
                   const isNotaDestaque = valor <= 7.9 || valor > 10;
+                  const keyName = `${cat}||${sub}`;
+                  const isConfirmed = confirmed[keyName] ?? false;
                   return (
                     <div key={sub} className="space-y-1">
                       <Label className="text-[10px] leading-tight">{sub}</Label>
@@ -144,6 +164,7 @@ export function LancamentoAvaliadorAccordion({
                         <NotaInput
                           valor={valor}
                           isNotaBaixa={isNotaDestaque}
+                          isConfirmed={isConfirmed}
                           busy={busy}
                           onChange={(v) => onSetNota(jurado, cat, sub, v)}
                         />
@@ -156,6 +177,26 @@ export function LancamentoAvaliadorAccordion({
                           disabled={busy || valor >= NOTA_MAX}
                         >
                           <Plus className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={isConfirmed ? "default" : "outline"}
+                          size="icon"
+                          className={`h-8 w-8 shrink-0 transition-colors duration-200 ${
+                            isConfirmed 
+                              ? "bg-green-600 hover:bg-green-700 text-white border-green-600" 
+                              : "hover:bg-accent hover:text-accent-foreground text-muted-foreground"
+                          }`}
+                          onClick={() => {
+                            setConfirmed(prev => ({
+                              ...prev,
+                              [keyName]: !prev[keyName]
+                            }));
+                          }}
+                          disabled={busy}
+                          title={isConfirmed ? "Confirmado" : "Confirmar nota"}
+                        >
+                          <Check className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </div>

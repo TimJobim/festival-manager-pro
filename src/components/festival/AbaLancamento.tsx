@@ -14,9 +14,10 @@ import { Accordion } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save } from "lucide-react";
-import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota } from "@/lib/fequajuce";
+import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota, type Penalidade } from "@/lib/fequajuce";
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { LancamentoAvaliadorAccordion } from "@/components/festival/LancamentoAvaliadorAccordion";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Valores = Record<string, Record<string, Record<string, number>>>;
 
@@ -89,12 +90,16 @@ export function AbaLancamento({
   quadrilhas: Quadrilha[];
   jurados: string[];
   notas: Nota[];
-  penalidades: { grupo: string; pontos: number }[];
+  penalidades: Penalidade[];
   onChange: () => void | Promise<void>;
 }) {
   const [grupo, setGrupo] = useState<string>("");
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
+  const [dm, setDm] = useState(false);
+  const [dr, setDr] = useState(false);
+  const [dn, setDn] = useState(false);
+  const [openAvaliadores, setOpenAvaliadores] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [busyPenalidade, setBusyPenalidade] = useState(false);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
@@ -122,7 +127,23 @@ export function AbaLancamento({
 
     const penalidadeGrupo = penalidades.find((item) => item.grupo === grupo);
     setPenalidade(penalidadeGrupo ? String(penalidadeGrupo.pontos) : "0");
+    setDm(penalidadeGrupo?.destaque_marcador ?? false);
+    setDr(penalidadeGrupo?.destaque_rainha ?? false);
+    setDn(penalidadeGrupo?.destaque_noivos ?? false);
   }, [grupo, jurados, notas, penalidades]);
+
+  const handleDmChange = (checked: boolean) => {
+    setDm(!!checked);
+    setDirtyPenalidade(true);
+  };
+  const handleDrChange = (checked: boolean) => {
+    setDr(!!checked);
+    setDirtyPenalidade(true);
+  };
+  const handleDnChange = (checked: boolean) => {
+    setDn(!!checked);
+    setDirtyPenalidade(true);
+  };
 
   const faltantes = useMemo(() => {
     const itens: { grupo: string; categoria: string; jurado: string }[] = [];
@@ -295,11 +316,14 @@ export function AbaLancamento({
     }
 
     const pontosPenalidade = parseFloat(penalidade) || 0;
-    if (pontosPenalidade > 0) {
+    if (pontosPenalidade > 0 || dm || dr || dn) {
       const { error: insertPenalidadeError } = await supabase.from("penalidades").insert({
         festival_id: festivalId,
         grupo,
         pontos: pontosPenalidade,
+        destaque_marcador: dm,
+        destaque_rainha: dr,
+        destaque_noivos: dn,
       });
 
       if (insertPenalidadeError) {
@@ -377,10 +401,10 @@ export function AbaLancamento({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-primary/15 bg-secondary/30 p-4">
-          <div>
-            <Label className="text-xs">Penalidade do grupo (pontos a deduzir)</Label>
-            <div className="flex items-center gap-2 mt-2">
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 rounded-md border border-primary/15 bg-secondary/30 p-4">
+          <div className="space-y-2">
+            <Label className="text-xs font-semibold text-foreground">Penalidade Geral do Grupo (Pontos)</Label>
+            <div className="flex items-center gap-2 mt-1">
               <Button
                 type="button"
                 variant="outline"
@@ -421,24 +445,76 @@ export function AbaLancamento({
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t md:border-t-0 md:border-l border-primary/10 pt-3 md:pt-0 md:pl-4">
+            <Label className="text-xs font-semibold text-foreground">Penalidades de Destaque (&lt; 60% Presença)</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="pen-marcador"
+                  checked={dm}
+                  onCheckedChange={handleDmChange}
+                  disabled={busyPenalidade}
+                />
+                <Label htmlFor="pen-marcador" className="text-xs font-medium cursor-pointer">
+                  Marcador
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="pen-rainha"
+                  checked={dr}
+                  onCheckedChange={handleDrChange}
+                  disabled={busyPenalidade}
+                />
+                <Label htmlFor="pen-rainha" className="text-xs font-medium cursor-pointer">
+                  Rainha/Princesa
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="pen-noivos"
+                  checked={dn}
+                  onCheckedChange={handleDnChange}
+                  disabled={busyPenalidade}
+                />
+                <Label htmlFor="pen-noivos" className="text-xs font-medium cursor-pointer">
+                  Noivos
+                </Label>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-span-1 md:col-span-2 flex items-center justify-between border-t border-primary/10 pt-3 mt-1">
+            <div className="flex items-center gap-2">
               <Button
                 onClick={salvarPenalidade}
                 disabled={busyPenalidade || !dirtyPenalidade}
                 variant={dirtyPenalidade ? "default" : "outline"}
                 size="sm"
+                className={dirtyPenalidade ? "bg-gradient-primary" : ""}
               >
-                <Save className="mr-1 h-3 w-3" />
-                {busyPenalidade ? "Salvando..." : "Salvar"}
+                <Save className="mr-1.5 h-3.5 w-3.5" />
+                {busyPenalidade ? "Salvando..." : "Salvar Penalidades"}
               </Button>
+              {dirtyPenalidade && (
+                <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                  Alterações não salvas
+                </span>
+              )}
             </div>
+            {(dm || dr || dn) && (
+              <span className="text-[10px] text-muted-foreground font-semibold">
+                * Cada destaque penalizado deduzirá 1.0 ponto na sua categoria e no total.
+              </span>
+            )}
           </div>
-          {dirtyPenalidade && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">Alterações não salvas</p>
-          )}
         </div>
       </Card>
 
-      <Accordion type="multiple" className="space-y-3">
+      <Accordion type="multiple" value={openAvaliadores} onValueChange={setOpenAvaliadores} className="space-y-3">
         {jurados.map((jurado) => (
           <LancamentoAvaliadorAccordion
             key={jurado}
@@ -446,6 +522,7 @@ export function AbaLancamento({
             dirty={dirty.has(jurado)}
             grupo={grupo}
             jurado={jurado}
+            isOpen={openAvaliadores.includes(jurado)}
             onAdjust={ajustar}
             onSave={salvarAvaliador}
             onSetNota={setNotaDireto}

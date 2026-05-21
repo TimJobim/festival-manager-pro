@@ -26,6 +26,8 @@ import { Plus, LogOut, Calendar, MapPin, Shield } from "lucide-react";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
+import { CIDADES_CEARA } from "@/lib/cidades-ceara";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,6 +56,9 @@ function Dashboard() {
   const [novoNome, setNovoNome] = useState("");
   const [novaCidade, setNovaCidade] = useState("");
   const [novaCat, setNovaCat] = useState<"Adulta" | "Infantil">("Adulta");
+  const hoje = new Date().toISOString().split("T")[0];
+  const [dataInicio, setDataInicio] = useState(hoje);
+  const [dataFim, setDataFim] = useState(hoje);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -79,7 +84,6 @@ function Dashboard() {
     e.preventDefault();
     if (!user) return;
     setBusy(true);
-    const hoje = new Date().toISOString().split("T")[0];
     const slug = generateSlug(novoNome) + "-" + Math.random().toString(36).substring(2, 4);
     const { data, error } = await supabase
       .from("festivais")
@@ -89,8 +93,8 @@ function Dashboard() {
         slug: slug,
         cidade: novaCidade,
         categoria: novaCat,
-        data_inicio: hoje,
-        data_fim: hoje,
+        data_inicio: dataInicio,
+        data_fim: dataFim,
         presidente: profile?.nome ?? "",
       })
       .select()
@@ -103,6 +107,8 @@ function Dashboard() {
       setNovoOpen(false);
       setNovoNome("");
       setNovaCidade("");
+      setDataInicio(hoje);
+      setDataFim(hoje);
       navigate({ to: "/festival/$slug", params: { slug: data.slug } });
     }
   }
@@ -211,7 +217,36 @@ function Dashboard() {
                     value={novaCidade}
                     onChange={(e) => setNovaCidade(e.target.value)}
                     placeholder="Nome da cidade"
+                    list="cidades-ceara-dashboard"
+                    autoComplete="off"
                   />
+                  <datalist id="cidades-ceara-dashboard">
+                    {CIDADES_CEARA.map((cidade) => (
+                      <option key={cidade} value={cidade} />
+                    ))}
+                  </datalist>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="n-inicio">Data de início</Label>
+                    <Input
+                      id="n-inicio"
+                      type="date"
+                      required
+                      value={dataInicio}
+                      onChange={(e) => setDataInicio(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="n-fim">Data de fim</Label>
+                    <Input
+                      id="n-fim"
+                      type="date"
+                      required
+                      value={dataFim}
+                      onChange={(e) => setDataFim(e.target.value)}
+                    />
+                  </div>
                 </div>
                 <div>
                   <Label>Categoria</Label>

@@ -84,7 +84,7 @@ function RpfNotaInput({
     setTexto(String(valor));
   }, [valor]);
 
-  const isForaDaFaixa = valor < 7 || valor > 10;
+  const isForaDaFaixa = valor < 8 || valor > 10;
 
   return (
     <Input
@@ -245,6 +245,12 @@ export function AbaRPF({
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
+      const temNotaMenorQue8 = RPF_CATEGORIAS_GRUPO.some(
+        (cat) => (valoresGrupos[avaliador]?.[cat] ?? NOTA_PADRAO) < 8
+      );
+      if (temNotaMenorQue8) {
+        toast.warning("Atenção: Existem avaliações com notas menores que 8.0.");
+      }
       toast.success(`RPF de "${avaliador}" salvo.`);
       setDirtyGrupos((prev) => {
         const n = new Set(prev);
@@ -281,6 +287,18 @@ export function AbaRPF({
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
+      let temNotaMenorQue8 = false;
+      for (const g of nomesGrupos) {
+        for (const cat of RPF_CATEGORIAS_GRUPO) {
+          if ((valoresGrupos[g]?.[cat] ?? NOTA_PADRAO) < 8) {
+            temNotaMenorQue8 = true;
+            break;
+          }
+        }
+      }
+      if (temNotaMenorQue8) {
+        toast.warning("Atenção: Existem avaliações com notas menores que 8.0.");
+      }
       toast.success("Avaliações dos grupos salvas.");
       setDirtyGrupos(new Set());
       await onChange();
@@ -313,6 +331,18 @@ export function AbaRPF({
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
+      let temNotaMenorQue8 = false;
+      for (const m of membrosComissao) {
+        for (const cat of RPF_CATEGORIAS_COMISSAO) {
+          if ((valoresComissao[m]?.[cat] ?? NOTA_PADRAO) < 8) {
+            temNotaMenorQue8 = true;
+            break;
+          }
+        }
+      }
+      if (temNotaMenorQue8) {
+        toast.warning("Atenção: Existem avaliações com notas menores que 8.0.");
+      }
       toast.success("Avaliações da comissão salvas.");
       setDirtyComissao(new Set());
       await onChange();
@@ -336,7 +366,7 @@ export function AbaRPF({
         <h2 className="font-display text-2xl font-bold">Relatório de Participação do Festival (RPF)</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Avaliações dos grupos e da comissão avaliadora sobre a infraestrutura e organização do festival.
-          Notas de 7 a 10 (variando 0,5). Notas fora desta faixa são marcadas em <span className="inline-block rounded bg-blue-800 px-1 text-[10px] text-white">azul escuro</span>.
+          Notas de 8 a 10 (variando 0,5). Notas menores que 8 são marcadas em <span className="inline-block rounded bg-blue-800 px-1 text-[10px] text-white">azul escuro</span>.
         </p>
       </Card>
 

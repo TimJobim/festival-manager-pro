@@ -147,6 +147,9 @@ export type Database = {
       penalidades: {
         Row: {
           created_at: string
+          destaque_marcador: boolean
+          destaque_noivos: boolean
+          destaque_rainha: boolean
           festival_id: string
           grupo: string
           id: string
@@ -154,6 +157,9 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          destaque_marcador?: boolean
+          destaque_noivos?: boolean
+          destaque_rainha?: boolean
           festival_id: string
           grupo: string
           id?: string
@@ -161,6 +167,9 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          destaque_marcador?: boolean
+          destaque_noivos?: boolean
+          destaque_rainha?: boolean
           festival_id?: string
           grupo?: string
           id?: string
@@ -178,18 +187,21 @@ export type Database = {
       }
       profiles: {
         Row: {
+          approved: boolean
           created_at: string
           email: string
           id: string
           nome: string
         }
         Insert: {
+          approved?: boolean
           created_at?: string
           email: string
           id: string
           nome: string
         }
         Update: {
+          approved?: boolean
           created_at?: string
           email?: string
           id?: string
@@ -258,9 +270,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_approve_user: {
+        Args: { _approved: boolean; _target_user_id: string }
+        Returns: undefined
+      }
       admin_list_users: {
         Args: never
         Returns: {
+          approved: boolean
           created_at: string
           email: string
           id: string

@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Accordion } from "@/components/ui/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, ArrowUp, Plus, Minus, Save } from "lucide-react";
@@ -425,129 +425,135 @@ export function AbaLancamento({
         ))}
       </Accordion>
 
-      <Card className="border-primary/20 bg-card p-4 sm:p-6 mt-6">
-        <h3 className="font-display text-xl font-bold mb-4">Penalidades do Grupo</h3>
-        <div className="space-y-4">
-          {/* Penalidades Gerais */}
-          <div className="rounded-md border border-primary/15 bg-secondary/30 p-4">
-            <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
-              Penalidades Gerais do Grupo
-            </Label>
-            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
-              Pontos deduzidos da nota final da quadrilha.
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  const novoValor = Math.max(0, parseFloat(penalidade) - 0.5);
-                  setPenalidade(novoValor.toFixed(1));
-                  setDirtyPenalidade(true);
-                }}
-                disabled={busyPenalidade || parseFloat(penalidade) <= 0}
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </Button>
-              <Input
-                type="number"
-                step="0.5"
-                min="0"
-                value={penalidade}
-                onChange={(e) => {
-                  setPenalidade(e.target.value);
-                  setDirtyPenalidade(true);
-                }}
-                className="w-20 h-8 px-1 text-center font-mono font-bold"
-                disabled={busyPenalidade}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  const novoValor = parseFloat(penalidade) + 0.5;
-                  setPenalidade(novoValor.toFixed(1));
-                  setDirtyPenalidade(true);
-                }}
-                disabled={busyPenalidade}
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </Button>
-              <span className="text-sm text-muted-foreground ml-2">pontos</span>
-            </div>
-          </div>
+      <Accordion type="single" collapsible className="mt-6">
+        <AccordionItem value="penalidades" className="border-primary/20 bg-card rounded-lg overflow-hidden border">
+          <AccordionTrigger className="px-4 sm:px-6 py-4 hover:no-underline bg-card/50">
+            <h3 className="font-display text-xl font-bold">Penalidades do Grupo</h3>
+          </AccordionTrigger>
+          <AccordionContent className="p-4 sm:p-6 border-t border-border/40">
+            <div className="space-y-4">
+              {/* Penalidades Gerais */}
+              <div className="rounded-md border border-primary/15 bg-secondary/30 p-4">
+                <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
+                  Penalidades Gerais do Grupo
+                </Label>
+                <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
+                  Pontos deduzidos da nota final da quadrilha.
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => {
+                      const novoValor = Math.max(0, parseFloat(penalidade) - 0.5);
+                      setPenalidade(novoValor.toFixed(1));
+                      setDirtyPenalidade(true);
+                    }}
+                    disabled={busyPenalidade || parseFloat(penalidade) <= 0}
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </Button>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={penalidade}
+                    onChange={(e) => {
+                      setPenalidade(e.target.value);
+                      setDirtyPenalidade(true);
+                    }}
+                    className="w-20 h-8 px-1 text-center font-mono font-bold"
+                    disabled={busyPenalidade}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => {
+                      const novoValor = parseFloat(penalidade) + 0.5;
+                      setPenalidade(novoValor.toFixed(1));
+                      setDirtyPenalidade(true);
+                    }}
+                    disabled={busyPenalidade}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                  <span className="text-sm text-muted-foreground ml-2">pontos</span>
+                </div>
+              </div>
 
-          {/* Penalidades de Destaque */}
-          <div className="rounded-md border border-amber-400/30 bg-amber-50/30 dark:bg-amber-950/15 p-4">
-            <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
-              Penalidades de Destaque
-            </Label>
-            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
-              Marque os destaques que permaneceram menos de 60% na apresentação. Cada penalidade deduz 1.0 ponto.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="pen-marcador"
-                  checked={dm}
-                  onCheckedChange={handleDmChange}
-                  disabled={busyPenalidade}
-                />
-                <Label htmlFor="pen-marcador" className="text-sm font-medium cursor-pointer">
-                  Marcador
+              {/* Penalidades de Destaque */}
+              <div className="rounded-md border border-amber-400/30 bg-amber-50/30 dark:bg-amber-950/15 p-4">
+                <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
+                  Penalidades de Destaque
                 </Label>
+                <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
+                  Marque os destaques que permaneceram menos de 60% na apresentação. Cada penalidade deduz 1.0 ponto.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="pen-marcador"
+                      checked={dm}
+                      onCheckedChange={handleDmChange}
+                      disabled={busyPenalidade}
+                    />
+                    <Label htmlFor="pen-marcador" className="text-sm font-medium cursor-pointer">
+                      Marcador
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="pen-rainha"
+                      checked={dr}
+                      onCheckedChange={handleDrChange}
+                      disabled={busyPenalidade}
+                    />
+                    <Label htmlFor="pen-rainha" className="text-sm font-medium cursor-pointer">
+                      Rainha/Princesa
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="pen-noivos"
+                      checked={dn}
+                      onCheckedChange={handleDnChange}
+                      disabled={busyPenalidade}
+                    />
+                    <Label htmlFor="pen-noivos" className="text-sm font-medium cursor-pointer">
+                      Noivos
+                    </Label>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="pen-rainha"
-                  checked={dr}
-                  onCheckedChange={handleDrChange}
-                  disabled={busyPenalidade}
-                />
-                <Label htmlFor="pen-rainha" className="text-sm font-medium cursor-pointer">
-                  Rainha/Princesa
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="pen-noivos"
-                  checked={dn}
-                  onCheckedChange={handleDnChange}
-                  disabled={busyPenalidade}
-                />
-                <Label htmlFor="pen-noivos" className="text-sm font-medium cursor-pointer">
-                  Noivos
-                </Label>
-              </div>
-            </div>
-          </div>
 
-          {/* Botão Salvar Penalidades */}
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={salvarPenalidade}
-                disabled={busyPenalidade || !dirtyPenalidade}
-                variant={dirtyPenalidade ? "default" : "outline"}
-                size="sm"
-                className={dirtyPenalidade ? "bg-gradient-primary" : ""}
-              >
-                <Save className="mr-1.5 h-4 w-4" />
-                {busyPenalidade ? "Salvando..." : "Salvar Penalidades"}
-              </Button>
-              {dirtyPenalidade && (
-                <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                  Alterações não salvas
-                </span>
-              )}
+              {/* Botão Salvar Penalidades */}
+              <div className="flex items-center justify-between pt-2">
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={salvarPenalidade}
+                    disabled={busyPenalidade || !dirtyPenalidade}
+                    variant={dirtyPenalidade ? "default" : "outline"}
+                    size="sm"
+                    className={dirtyPenalidade ? "bg-gradient-primary" : ""}
+                  >
+                    <Save className="mr-1.5 h-4 w-4" />
+                    {busyPenalidade ? "Salvando..." : "Salvar Penalidades"}
+                  </Button>
+                  {dirtyPenalidade && (
+                    <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                      Alterações não salvas
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </Card>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
 
       {faltantes.length > 0 && (
         <Card className="border-amber-300/40 bg-amber-50/40 p-4 dark:bg-amber-900/20">

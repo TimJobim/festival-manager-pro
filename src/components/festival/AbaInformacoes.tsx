@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
 
 export function AbaInformacoes({
   festival,
@@ -47,7 +48,9 @@ export function AbaInformacoes({
     j2: festival.j2 ?? "",
     j3: festival.j3 ?? "",
     j4: festival.j4 ?? "",
+    j5: festival.j5 ?? "",
   });
+  const [use5Judges, setUse5Judges] = useState(!!festival.j5);
   const [busy, setBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const { isAdmin } = useAuth();
@@ -65,7 +68,9 @@ export function AbaInformacoes({
       j2: festival.j2 ?? "",
       j3: festival.j3 ?? "",
       j4: festival.j4 ?? "",
+      j5: festival.j5 ?? "",
     });
+    setUse5Judges(!!festival.j5);
   }, [festival]);
 
   async function salvar(e: React.FormEvent) {
@@ -164,6 +169,33 @@ export function AbaInformacoes({
             <Input value={form[j]} onChange={(e) => set(j, e.target.value)} placeholder={`Nome do avaliador ${i + 1}`} />
           </div>
         ))}
+
+        {isAdmin && (
+          <div className="sm:col-span-2 mt-2 flex items-center justify-between border rounded-md p-4 bg-muted/20">
+            <div className="space-y-0.5">
+              <h3 className="font-display text-base font-semibold">Habilitar 5º Avaliador (Descarte Duplo)</h3>
+              <p className="text-xs text-muted-foreground">
+                Se ativado, o cálculo da nota final descartará tanto a <strong>menor</strong> quanto a <strong>maior</strong> nota de cada quesito, somando apenas as 3 intermediárias.
+              </p>
+            </div>
+            <Switch 
+              checked={use5Judges} 
+              onCheckedChange={(checked) => {
+                setUse5Judges(checked);
+                if (!checked) {
+                  set("j5", ""); // Limpa o campo se desativar
+                }
+              }} 
+            />
+          </div>
+        )}
+        
+        {use5Judges && (
+          <div>
+            <Label>Avaliador 5</Label>
+            <Input value={form.j5} onChange={(e) => set("j5", e.target.value)} placeholder={`Nome do avaliador 5`} />
+          </div>
+        )}
 
         <div className="sm:col-span-2 mt-4 flex flex-col-reverse sm:flex-row gap-3 justify-end items-center border-t border-border/40 pt-6">
           {isAdmin && (

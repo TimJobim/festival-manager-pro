@@ -26,6 +26,7 @@ export type Database = {
           j2: string | null
           j3: string | null
           j4: string | null
+          j5: string | null
           nome: string
           observacoes: string | null
           presidente: string | null
@@ -42,6 +43,7 @@ export type Database = {
           j2?: string | null
           j3?: string | null
           j4?: string | null
+          j5?: string | null
           nome: string
           observacoes?: string | null
           presidente?: string | null
@@ -58,6 +60,7 @@ export type Database = {
           j2?: string | null
           j3?: string | null
           j4?: string | null
+          j5?: string | null
           nome?: string
           observacoes?: string | null
           presidente?: string | null

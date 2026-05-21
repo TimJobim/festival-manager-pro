@@ -69,6 +69,8 @@ export type EspelhoLinha = {
   somaValida: number;
   descarte: number | null;
   descarteJurado: string | null; // jurado que tem a nota descartada (em caso de empate, o primeiro)
+  descarteMaior?: number | null;
+  descarteMaiorJurado?: string | null;
 };
 
 export function r1(n: number): number {
@@ -84,13 +86,36 @@ export function calcTotaisLinha(
   notasDosJurados: Array<number | undefined>,
   jurados: string[],
   numJuradosAtivos: number
-): { somaBruta: number; somaValida: number; descarte: number | null; descarteJurado: string | null } {
+): { somaBruta: number; somaValida: number; descarte: number | null; descarteJurado: string | null; descarteMaior?: number | null; descarteMaiorJurado?: string | null } {
   const notasComIndice = notasDosJurados
     .map((n, i) => ({ nota: n, jurado: jurados[i] }))
     .filter((x): x is { nota: number; jurado: string } => typeof x.nota === "number");
   
   const somaBruta = r1(notasComIndice.reduce((a, b) => a + b.nota, 0));
   
+  if (numJuradosAtivos === 5) {
+    if (notasComIndice.length < 5) {
+      return { somaBruta, somaValida: somaBruta, descarte: null, descarteJurado: null, descarteMaior: null, descarteMaiorJurado: null };
+    }
+    
+    // Encontra a menor nota e a maior nota
+    const sorted = [...notasComIndice].sort((a, b) => a.nota - b.nota);
+    const menorObj = sorted[0];
+    const maiorObj = sorted[sorted.length - 1];
+    
+    const validas = sorted.slice(1, -1);
+    const somaValida = r1(validas.reduce((a, b) => a + b.nota, 0));
+    
+    return {
+      somaBruta,
+      somaValida,
+      descarte: menorObj.nota,
+      descarteJurado: menorObj.jurado,
+      descarteMaior: maiorObj.nota,
+      descarteMaiorJurado: maiorObj.jurado
+    };
+  }
+
   if (numJuradosAtivos === 3) {
     notasComIndice.push({ nota: 0, jurado: "ZERO" });
   }
@@ -135,6 +160,8 @@ export function construirEspelho(
         somaValida: 0,
         descarte: null,
         descarteJurado: null,
+        descarteMaior: null,
+        descarteMaiorJurado: null,
       });
     }
     const linha = map.get(key)!;
@@ -144,11 +171,13 @@ export function construirEspelho(
   // Calcula totais
   for (const linha of map.values()) {
     const arr = jurados.map((j) => linha.notas[j]);
-    const { somaBruta, somaValida, descarte, descarteJurado } = calcTotaisLinha(arr, jurados, jurados.length);
+    const { somaBruta, somaValida, descarte, descarteJurado, descarteMaior, descarteMaiorJurado } = calcTotaisLinha(arr, jurados, jurados.length);
     linha.somaBruta = somaBruta;
     linha.somaValida = somaValida;
     linha.descarte = descarte;
     linha.descarteJurado = descarteJurado;
+    linha.descarteMaior = descarteMaior;
+    linha.descarteMaiorJurado = descarteMaiorJurado;
   }
 
   return Array.from(map.values());
@@ -384,8 +413,9 @@ export function getJuradosAtivos(festival: {
   j2?: string | null;
   j3?: string | null;
   j4?: string | null;
+  j5?: string | null;
 }): string[] {
-  return [festival.j1, festival.j2, festival.j3, festival.j4].filter(
+  return [festival.j1, festival.j2, festival.j3, festival.j4, festival.j5].filter(
     (j): j is string => !!j && j.trim() !== ""
   );
 }

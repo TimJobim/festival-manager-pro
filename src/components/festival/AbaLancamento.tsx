@@ -401,10 +401,16 @@ export function AbaLancamento({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 rounded-md border border-primary/15 bg-secondary/30 p-4">
-          <div className="space-y-2">
-            <Label className="text-xs font-semibold text-foreground">Penalidade Geral do Grupo (Pontos)</Label>
-            <div className="flex items-center gap-2 mt-1">
+        <div className="mt-4 space-y-3">
+          {/* Penalidades Gerais */}
+          <div className="rounded-md border border-primary/15 bg-secondary/30 p-4">
+            <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
+              Penalidades Gerais do Grupo
+            </Label>
+            <p className="mt-0.5 mb-3 text-[10px] text-muted-foreground">
+              Pontos deduzidos da nota final da quadrilha.
+            </p>
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -445,12 +451,19 @@ export function AbaLancamento({
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
+              <span className="text-xs text-muted-foreground ml-2">pontos</span>
             </div>
           </div>
 
-          <div className="space-y-2 border-t md:border-t-0 md:border-l border-primary/10 pt-3 md:pt-0 md:pl-4">
-            <Label className="text-xs font-semibold text-foreground">Penalidades de Destaque (&lt; 60% Presença)</Label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+          {/* Penalidades de Destaque */}
+          <div className="rounded-md border border-amber-400/30 bg-amber-50/30 dark:bg-amber-950/15 p-4">
+            <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
+              Penalidades de Destaque
+            </Label>
+            <p className="mt-0.5 mb-3 text-[10px] text-muted-foreground">
+              Marque os destaques que permaneceram menos de 60% na apresentação. Cada penalidade deduz 1.0 ponto.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="pen-marcador"
@@ -487,7 +500,8 @@ export function AbaLancamento({
             </div>
           </div>
 
-          <div className="col-span-1 md:col-span-2 flex items-center justify-between border-t border-primary/10 pt-3 mt-1">
+          {/* Botão Salvar Penalidades */}
+          <div className="flex items-center justify-between pt-1">
             <div className="flex items-center gap-2">
               <Button
                 onClick={salvarPenalidade}
@@ -505,11 +519,6 @@ export function AbaLancamento({
                 </span>
               )}
             </div>
-            {(dm || dr || dn) && (
-              <span className="text-[10px] text-muted-foreground font-semibold">
-                * Cada destaque penalizado deduzirá 1.0 ponto na sua categoria e no total.
-              </span>
-            )}
           </div>
         </div>
       </Card>
@@ -527,6 +536,7 @@ export function AbaLancamento({
             onSave={salvarAvaliador}
             onSetNota={setNotaDireto}
             salvo={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
+            saved={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
             step={STEP}
             valores={valores[jurado] ?? {}}
           />

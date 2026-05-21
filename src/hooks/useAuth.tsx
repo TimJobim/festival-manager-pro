@@ -99,12 +99,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     setLoading(true);
-    await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setProfile(null);
-    setIsAdmin(false);
-    setLoading(false);
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      console.error("Erro ao sair:", error);
+    } finally {
+      setUser(null);
+      setSession(null);
+      setProfile(null);
+      setIsAdmin(false);
+      setLoading(false);
+    }
   }
 
   return (

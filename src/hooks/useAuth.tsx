@@ -76,23 +76,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // 1. Listener PRIMEIRO (regra Supabase)
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       // Skip the first listener event — let getSession handle the initial load
       if (!initialLoadDone.current) return;
 
-      // Ignora TOKEN_REFRESHED — acontece ao voltar pra aba do navegador
-      // e não precisa recarregar o perfil (evita flash de loading)
-      if (_event === "TOKEN_REFRESHED") return;
+      if (event === "SIGNED_OUT") {
+        currentUserIdRef.current = null;
+        setProfile(null);
+        setIsAdmin(false);
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
 
+      // Se for o mesmo usuário, não fazemos nada na UI.
+      // Isso evita re-renders e chamadas de rede (loadProfile) 
+      // ao trocar de aba do navegador, que estavam travando o app.
+      if (newSession?.user?.id === currentUserIdRef.current) {
+        return;
+      }
+
+      // Se for um login novo ou troca de usuário
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
         await loadProfile(newSession.user.id);
-      } else {
-        currentUserIdRef.current = null;
-        setProfile(null);
-        setIsAdmin(false);
-        setLoading(false);
       }
     });
 

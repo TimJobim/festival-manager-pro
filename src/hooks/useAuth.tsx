@@ -28,10 +28,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const initialLoadDone = useRef(false);
   const loadingRef = useRef(0); // counter to track concurrent loadProfile calls
+  const currentUserIdRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (uid: string) => {
     const ticket = ++loadingRef.current;
-    setLoading(true);
+    const isSameUser = currentUserIdRef.current === uid;
+    
+    // Só bloqueia a UI com loading se for um usuário novo/diferente
+    if (!isSameUser) {
+      setLoading(true);
+    }
+    
+    currentUserIdRef.current = uid;
+
     try {
       const [{ data: prof }, { data: roles }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
@@ -76,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (newSession?.user) {
         await loadProfile(newSession.user.id);
       } else {
+        currentUserIdRef.current = null;
         setProfile(null);
         setIsAdmin(false);
         setLoading(false);
@@ -104,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Erro ao sair:", error);
     } finally {
+      currentUserIdRef.current = null;
       setUser(null);
       setSession(null);
       setProfile(null);

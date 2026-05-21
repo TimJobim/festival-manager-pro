@@ -236,63 +236,63 @@ export function AbaLancamento({
 
     setBusy(jurado);
 
-    const notasInserir: Omit<Nota, "id">[] = [];
-    for (const categoria of CATEGORIAS) {
-      for (const subcategoria of ORDEM_SUBQUESITOS[categoria]) {
-        notasInserir.push({
-          festival_id: festivalId,
-          grupo,
-          categoria,
-          jurado,
-          subcategoria,
-          nota: valores[jurado]?.[categoria]?.[subcategoria] ?? NOTA_PADRAO,
-        });
+    try {
+      const notasInserir: Omit<Nota, "id">[] = [];
+      for (const categoria of CATEGORIAS) {
+        for (const subcategoria of ORDEM_SUBQUESITOS[categoria]) {
+          notasInserir.push({
+            festival_id: festivalId,
+            grupo,
+            categoria,
+            jurado,
+            subcategoria,
+            nota: valores[jurado]?.[categoria]?.[subcategoria] ?? NOTA_PADRAO,
+          });
+        }
       }
-    }
 
-    const { error: deleteNotasError } = await supabase
-      .from("notas")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("grupo", grupo)
-      .eq("jurado", jurado);
+      const { error: deleteNotasError } = await supabase
+        .from("notas")
+        .delete()
+        .eq("festival_id", festivalId)
+        .eq("grupo", grupo)
+        .eq("jurado", jurado);
 
-    if (deleteNotasError) {
+      if (deleteNotasError) {
+        throw new Error(deleteNotasError.message);
+      }
+
+      const { error: insertNotasError } = await supabase.from("notas").insert(notasInserir);
+      if (insertNotasError) {
+        throw new Error(insertNotasError.message);
+      }
+
+      const juradosSalvosAtualizados = new Set(salvosNoGrupo);
+      juradosSalvosAtualizados.add(jurado);
+
+      setDirty((anterior) => {
+        if (!anterior.has(jurado)) return anterior;
+        const proximo = new Set(anterior);
+        proximo.delete(jurado);
+        return proximo;
+      });
+      setSalvosNoGrupo(juradosSalvosAtualizados);
+
+      await onChange();
+
+      const todosSalvos = jurados.every((j) => juradosSalvosAtualizados.has(j));
+
+      if (todosSalvos) {
+        toast.success(`Todos os avaliadores de "${grupo}" foram salvos.`);
+      } else {
+        toast.success(`Notas de ${jurado} salvas em "${grupo}".`);
+      }
+    } catch (error: any) {
+      console.error("Erro ao salvar avaliador:", error);
+      toast.error("Falha ao salvar: " + (error?.message || "Erro desconhecido"));
+    } finally {
       setBusy(null);
-      toast.error(deleteNotasError.message);
-      return;
     }
-
-    const { error: insertNotasError } = await supabase.from("notas").insert(notasInserir);
-    if (insertNotasError) {
-      setBusy(null);
-      toast.error(insertNotasError.message);
-      return;
-    }
-
-    const juradosSalvosAtualizados = new Set(salvosNoGrupo);
-    juradosSalvosAtualizados.add(jurado);
-
-    setDirty((anterior) => {
-      if (!anterior.has(jurado)) return anterior;
-      const proximo = new Set(anterior);
-      proximo.delete(jurado);
-      return proximo;
-    });
-    setSalvosNoGrupo(juradosSalvosAtualizados);
-
-    await onChange();
-
-    setBusy(null);
-
-    const todosSalvos = jurados.every((j) => juradosSalvosAtualizados.has(j));
-
-    if (todosSalvos) {
-      toast.success(`Todos os avaliadores de "${grupo}" foram salvos.`);
-      return;
-    }
-
-    toast.success(`Notas de ${jurado} salvas em "${grupo}".`);
   }
 
   async function salvarPenalidade() {
@@ -303,40 +303,42 @@ export function AbaLancamento({
 
     setBusyPenalidade(true);
 
-    const { error: deletePenalidadeError } = await supabase
-      .from("penalidades")
-      .delete()
-      .eq("festival_id", festivalId)
-      .eq("grupo", grupo);
+    try {
+      const { error: deletePenalidadeError } = await supabase
+        .from("penalidades")
+        .delete()
+        .eq("festival_id", festivalId)
+        .eq("grupo", grupo);
 
-    if (deletePenalidadeError) {
-      setBusyPenalidade(false);
-      toast.error(deletePenalidadeError.message);
-      return;
-    }
-
-    const pontosPenalidade = parseFloat(penalidade) || 0;
-    if (pontosPenalidade > 0 || dm || dr || dn) {
-      const { error: insertPenalidadeError } = await supabase.from("penalidades").insert({
-        festival_id: festivalId,
-        grupo,
-        pontos: pontosPenalidade,
-        destaque_marcador: dm,
-        destaque_rainha: dr,
-        destaque_noivos: dn,
-      });
-
-      if (insertPenalidadeError) {
-        setBusyPenalidade(false);
-        toast.error(insertPenalidadeError.message);
-        return;
+      if (deletePenalidadeError) {
+        throw new Error(deletePenalidadeError.message);
       }
-    }
 
-    setDirtyPenalidade(false);
-    setBusyPenalidade(false);
-    await onChange();
-    toast.success(`Penalidade do grupo "${grupo}" salva.`);
+      const pontosPenalidade = parseFloat(penalidade) || 0;
+      if (pontosPenalidade > 0 || dm || dr || dn) {
+        const { error: insertPenalidadeError } = await supabase.from("penalidades").insert({
+          festival_id: festivalId,
+          grupo,
+          pontos: pontosPenalidade,
+          destaque_marcador: dm,
+          destaque_rainha: dr,
+          destaque_noivos: dn,
+        });
+
+        if (insertPenalidadeError) {
+          throw new Error(insertPenalidadeError.message);
+        }
+      }
+
+      setDirtyPenalidade(false);
+      await onChange();
+      toast.success("Penalidades salvas com sucesso!");
+    } catch (error: any) {
+      console.error("Erro ao salvar penalidade:", error);
+      toast.error("Falha ao salvar penalidades: " + (error?.message || "Erro desconhecido"));
+    } finally {
+      setBusyPenalidade(false);
+    }
   }
 
   function trocarGrupo(novoGrupo: string) {

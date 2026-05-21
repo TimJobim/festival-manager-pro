@@ -403,13 +403,37 @@ export function AbaLancamento({
           </div>
         </div>
 
-        <div className="mt-4 space-y-3">
+      </Card>
+
+      <Accordion type="multiple" value={openAvaliadores} onValueChange={setOpenAvaliadores} className="space-y-3">
+        {jurados.map((jurado) => (
+          <LancamentoAvaliadorAccordion
+            key={jurado}
+            busy={busy === jurado}
+            dirty={dirty.has(jurado)}
+            grupo={grupo}
+            jurado={jurado}
+            isOpen={openAvaliadores.includes(jurado)}
+            onAdjust={ajustar}
+            onSave={salvarAvaliador}
+            onSetNota={setNotaDireto}
+            salvo={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
+            saved={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
+            step={STEP}
+            valores={valores[jurado] ?? {}}
+          />
+        ))}
+      </Accordion>
+
+      <Card className="border-primary/20 bg-card p-4 sm:p-6 mt-6">
+        <h3 className="font-display text-xl font-bold mb-4">Penalidades do Grupo</h3>
+        <div className="space-y-4">
           {/* Penalidades Gerais */}
           <div className="rounded-md border border-primary/15 bg-secondary/30 p-4">
             <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
               Penalidades Gerais do Grupo
             </Label>
-            <p className="mt-0.5 mb-3 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
               Pontos deduzidos da nota final da quadrilha.
             </p>
             <div className="flex items-center gap-2">
@@ -453,7 +477,7 @@ export function AbaLancamento({
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
-              <span className="text-xs text-muted-foreground ml-2">pontos</span>
+              <span className="text-sm text-muted-foreground ml-2">pontos</span>
             </div>
           </div>
 
@@ -462,7 +486,7 @@ export function AbaLancamento({
             <Label className="text-xs font-bold text-foreground uppercase tracking-wide">
               Penalidades de Destaque
             </Label>
-            <p className="mt-0.5 mb-3 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
               Marque os destaques que permaneceram menos de 60% na apresentação. Cada penalidade deduz 1.0 ponto.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -473,7 +497,7 @@ export function AbaLancamento({
                   onCheckedChange={handleDmChange}
                   disabled={busyPenalidade}
                 />
-                <Label htmlFor="pen-marcador" className="text-xs font-medium cursor-pointer">
+                <Label htmlFor="pen-marcador" className="text-sm font-medium cursor-pointer">
                   Marcador
                 </Label>
               </div>
@@ -484,7 +508,7 @@ export function AbaLancamento({
                   onCheckedChange={handleDrChange}
                   disabled={busyPenalidade}
                 />
-                <Label htmlFor="pen-rainha" className="text-xs font-medium cursor-pointer">
+                <Label htmlFor="pen-rainha" className="text-sm font-medium cursor-pointer">
                   Rainha/Princesa
                 </Label>
               </div>
@@ -495,7 +519,7 @@ export function AbaLancamento({
                   onCheckedChange={handleDnChange}
                   disabled={busyPenalidade}
                 />
-                <Label htmlFor="pen-noivos" className="text-xs font-medium cursor-pointer">
+                <Label htmlFor="pen-noivos" className="text-sm font-medium cursor-pointer">
                   Noivos
                 </Label>
               </div>
@@ -503,7 +527,7 @@ export function AbaLancamento({
           </div>
 
           {/* Botão Salvar Penalidades */}
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center justify-between pt-2">
             <div className="flex items-center gap-2">
               <Button
                 onClick={salvarPenalidade}
@@ -512,11 +536,11 @@ export function AbaLancamento({
                 size="sm"
                 className={dirtyPenalidade ? "bg-gradient-primary" : ""}
               >
-                <Save className="mr-1.5 h-3.5 w-3.5" />
+                <Save className="mr-1.5 h-4 w-4" />
                 {busyPenalidade ? "Salvando..." : "Salvar Penalidades"}
               </Button>
               {dirtyPenalidade && (
-                <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
                   Alterações não salvas
                 </span>
               )}
@@ -524,26 +548,6 @@ export function AbaLancamento({
           </div>
         </div>
       </Card>
-
-      <Accordion type="multiple" value={openAvaliadores} onValueChange={setOpenAvaliadores} className="space-y-3">
-        {jurados.map((jurado) => (
-          <LancamentoAvaliadorAccordion
-            key={jurado}
-            busy={busy === jurado}
-            dirty={dirty.has(jurado)}
-            grupo={grupo}
-            jurado={jurado}
-            isOpen={openAvaliadores.includes(jurado)}
-            onAdjust={ajustar}
-            onSave={salvarAvaliador}
-            onSetNota={setNotaDireto}
-            salvo={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
-            saved={salvosNoGrupo.has(jurado) && !dirty.has(jurado)}
-            step={STEP}
-            valores={valores[jurado] ?? {}}
-          />
-        ))}
-      </Accordion>
 
       {faltantes.length > 0 && (
         <Card className="border-amber-300/40 bg-amber-50/40 p-4 dark:bg-amber-900/20">

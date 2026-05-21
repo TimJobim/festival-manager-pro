@@ -141,7 +141,7 @@ export function AbaConferencia({
                               {jurados.map((j) => (
                                 <TableHead key={j} className="text-center">{j}</TableHead>
                               ))}
-                              <TableHead className="text-center">Descarte</TableHead>
+                              <TableHead className="text-center">Descarte(s)</TableHead>
                               <TableHead className="text-right">Total Bruto</TableHead>
                               <TableHead className="bg-gold/30 text-right font-bold text-foreground">
                                 Total
@@ -154,24 +154,39 @@ export function AbaConferencia({
                                 <TableCell className="font-medium">{l.subcategoria}</TableCell>
                                 {jurados.map((j) => {
                                   const n = l.notas[j];
-                                  // Marca apenas UMA nota descartada (a do jurado registrado em descarteJurado)
-                                  const isDescarte =
+                                  // Marca as notas descartadas (menor e maior)
+                                  const isDescarteMenor =
                                     l.descarte !== null &&
                                     j === l.descarteJurado &&
                                     n !== undefined;
+                                  const isDescarteMaior =
+                                    l.descarteMaior !== null &&
+                                    j === l.descarteMaiorJurado &&
+                                    n !== undefined;
+                                  const isDescarte = isDescarteMenor || isDescarteMaior;
                                   return (
                                     <TableCell
                                       key={j}
                                       className={`text-center font-mono ${
-                                        isDescarte ? "text-destructive line-through" : ""
+                                        isDescarteMenor ? "text-destructive line-through" :
+                                        isDescarteMaior ? "text-blue-600 dark:text-blue-400 line-through" : ""
                                       }`}
                                     >
                                       {n !== undefined ? n.toFixed(1) : "—"}
                                     </TableCell>
                                   );
                                 })}
-                                <TableCell className="text-center font-mono text-destructive font-semibold">
-                                  {l.descarte !== null ? l.descarte.toFixed(1) : "—"}
+                                <TableCell className="text-center font-mono font-semibold">
+                                  {l.descarte !== null ? (
+                                    <div className="flex flex-col text-xs leading-tight">
+                                      <span className="text-destructive">{l.descarte.toFixed(1)}</span>
+                                      {l.descarteMaior !== null && l.descarteMaior !== undefined && (
+                                        <span className="text-blue-600 dark:text-blue-400">{l.descarteMaior.toFixed(1)}</span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    "—"
+                                  )}
                                 </TableCell>
                                 <TableCell className="text-right font-mono">
                                   {l.somaBruta.toFixed(1)}

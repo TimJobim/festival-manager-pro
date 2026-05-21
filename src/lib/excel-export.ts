@@ -245,7 +245,7 @@ export function exportarAuditoria(
     "Categoria",
     "Subcategoria",
     ...jurados,
-    "Descarte",
+    "Descarte(s)",
     "Soma Bruta",
     "Soma Válida",
   ];
@@ -264,7 +264,9 @@ export function exportarAuditoria(
       l.categoria,
       l.subcategoria,
       ...jurados.map((j) => l.notas[j] ?? null),
-      l.descarte,
+      l.descarteMaior !== null && l.descarteMaior !== undefined 
+        ? `${l.descarte} e ${l.descarteMaior}` 
+        : l.descarte,
       l.somaBruta,
       l.somaValida,
     ]);

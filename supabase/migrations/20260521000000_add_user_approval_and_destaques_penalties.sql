@@ -13,7 +13,10 @@ ALTER TABLE public.penalidades ADD COLUMN IF NOT EXISTS destaque_marcador BOOLEA
 ALTER TABLE public.penalidades ADD COLUMN IF NOT EXISTS destaque_rainha BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.penalidades ADD COLUMN IF NOT EXISTS destaque_noivos BOOLEAN NOT NULL DEFAULT FALSE;
 
--- 4. Redefine public.admin_list_users para retornar também o status de aprovação 'approved'
+-- 4. Exclui a função antiga antes de recriar com a nova coluna
+DROP FUNCTION IF EXISTS public.admin_list_users();
+
+-- 5. Redefine public.admin_list_users para retornar também o status de aprovação 'approved'
 CREATE OR REPLACE FUNCTION public.admin_list_users()
 RETURNS TABLE (
   id uuid,

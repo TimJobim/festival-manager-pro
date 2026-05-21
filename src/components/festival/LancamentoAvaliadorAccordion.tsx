@@ -78,6 +78,7 @@ type Props = {
   onSave: (jurado: string) => void;
   onSetNota: (jurado: string, cat: string, sub: string, valor: string) => void;
   salvo: boolean;
+  saved: boolean;
   step: number;
   valores: ValoresAvaliador;
 };
@@ -95,14 +96,29 @@ export function LancamentoAvaliadorAccordion({
   onSave,
   onSetNota,
   salvo,
+  saved,
   step,
   valores,
 }: Props) {
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
 
+  // Reset confirmações ao trocar grupo ou fechar/abrir
   useEffect(() => {
     setConfirmed({});
   }, [grupo, isOpen]);
+
+  // Ao salvar com sucesso, confirma todas as notas automaticamente
+  useEffect(() => {
+    if (saved) {
+      const allKeys: Record<string, boolean> = {};
+      for (const cat of Object.keys(valores)) {
+        for (const sub of Object.keys(valores[cat] ?? {})) {
+          allKeys[`${cat}||${sub}`] = true;
+        }
+      }
+      setConfirmed(allKeys);
+    }
+  }, [saved]);
 
   return (
     <AccordionItem
@@ -180,12 +196,12 @@ export function LancamentoAvaliadorAccordion({
                         </Button>
                         <Button
                           type="button"
-                          variant={isConfirmed ? "default" : "outline"}
+                          variant="outline"
                           size="icon"
                           className={`h-8 w-8 shrink-0 transition-colors duration-200 ${
                             isConfirmed 
-                              ? "bg-green-600 hover:bg-green-700 text-white border-green-600" 
-                              : "hover:bg-accent hover:text-accent-foreground text-muted-foreground"
+                              ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600" 
+                              : "bg-amber-500/15 hover:bg-amber-500/30 text-amber-600 border-amber-400/50 dark:text-amber-400 dark:border-amber-600/50"
                           }`}
                           onClick={() => {
                             setConfirmed(prev => ({

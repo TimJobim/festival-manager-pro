@@ -171,14 +171,9 @@ export function AbaInformacoes({
         ))}
 
         {isAdmin && (
-          <div className="sm:col-span-2 mt-2 flex items-center justify-between border rounded-md p-4 bg-muted/20">
-            <div className="space-y-0.5">
-              <h3 className="font-display text-base font-semibold">Habilitar 5º Avaliador (Descarte Duplo)</h3>
-              <p className="text-xs text-muted-foreground">
-                Se ativado, o cálculo da nota final descartará tanto a <strong>menor</strong> quanto a <strong>maior</strong> nota de cada quesito, somando apenas as 3 intermediárias.
-              </p>
-            </div>
+          <div className="sm:col-span-2 mt-2 flex items-center space-x-2">
             <Switch 
+              id="enable-5-judge"
               checked={use5Judges} 
               onCheckedChange={(checked) => {
                 setUse5Judges(checked);
@@ -187,6 +182,7 @@ export function AbaInformacoes({
                 }
               }} 
             />
+            <Label htmlFor="enable-5-judge" className="cursor-pointer font-normal">Habilitar 5º Avaliador</Label>
           </div>
         )}
         

@@ -1,6 +1,7 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PrintScreenBlocker } from "@/components/PrintScreenBlocker";
 import sareLogo from "../brand/sare-logo.png";
 
 import appCss from "../styles.css?url";
@@ -150,6 +151,7 @@ function ApprovalBarrier({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <AuthProvider>
+      <PrintScreenBlocker />
       <ApprovalBarrier>
         <Outlet />
       </ApprovalBarrier>

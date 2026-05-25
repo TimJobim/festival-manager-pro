@@ -205,7 +205,7 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4 pt-4">
                 <div>
-                  <Label htmlFor="nome">Inserir seu nome e sobrenome</Label>
+                  <Label htmlFor="nome">Inserir seu Nome Completo</Label>
                   <Input
                     id="nome"
                     required

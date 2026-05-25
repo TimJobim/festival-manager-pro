@@ -33,6 +33,8 @@ function translateAuthError(msg: string): string {
     return "Senha muito simples. Tente usar uma combinação diferente de letras, números e símbolos.";
   if (msg === "Invalid login credentials") return "Email ou senha incorretos";
   if (msg.includes("Email not confirmed")) return "Email não confirmado. Verifique sua caixa de entrada.";
+  if (msg.includes("Failed to fetch") || msg.includes("NetworkError") || msg.includes("fetch"))
+    return "Não foi possível conectar ao servidor. Verifique sua conexão com a internet ou tente novamente em instantes.";
   return msg;
 }
 
@@ -55,13 +57,18 @@ function AuthPage() {
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-    setBusy(false);
-    if (error) {
-      toast.error(translateAuthError(error.message));
-    } else {
-      toast.success("Bem-vindo de volta!");
-      navigate({ to: "/" });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+      if (error) {
+        toast.error(translateAuthError(error.message));
+      } else {
+        toast.success("Bem-vindo de volta!");
+        navigate({ to: "/" });
+      }
+    } catch (err: any) {
+      toast.error(translateAuthError(err?.message ?? "Erro de conexão. Tente novamente."));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -80,29 +87,38 @@ function AuthPage() {
       return;
     }
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password: senha,
-      options: { data: { nome } },
-    });
-    setBusy(false);
-    if (error) {
-      toast.error(translateAuthError(error.message));
-    } else {
-      // Se o Supabase retornar sessão, o usuário já está logado (confirmação desabilitada)
-      if (data.session) {
-        toast.success("Conta criada! Bem-vindo ao WebSARE.");
-        navigate({ to: "/" });
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: senha,
+        options: { data: { nome } },
+      });
+      if (error) {
+        toast.error(translateAuthError(error.message));
       } else {
-        // Fallback: tenta login automático imediatamente
-        const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password: senha });
-        if (loginErr) {
-          toast.success("Conta criada! Faça login para continuar.");
-        } else {
+        // Se o Supabase retornar sessão, o usuário já está logado (confirmação desabilitada)
+        if (data.session) {
           toast.success("Conta criada! Bem-vindo ao WebSARE.");
           navigate({ to: "/" });
+        } else {
+          // Fallback: tenta login automático imediatamente
+          try {
+            const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password: senha });
+            if (loginErr) {
+              toast.success("Conta criada! Faça login para continuar.");
+            } else {
+              toast.success("Conta criada! Bem-vindo ao WebSARE.");
+              navigate({ to: "/" });
+            }
+          } catch {
+            toast.success("Conta criada! Faça login para continuar.");
+          }
         }
       }
+    } catch (err: any) {
+      toast.error(translateAuthError(err?.message ?? "Erro de conexão. Tente novamente."));
+    } finally {
+      setBusy(false);
     }
   }
 

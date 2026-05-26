@@ -19,6 +19,7 @@ export type Festival = {
   j3: string | null;
   j4: string | null;
   j5: string | null;
+  locked?: boolean;
 };
 
 export type Quadrilha = {

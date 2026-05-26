@@ -10,8 +10,10 @@ import {
   Eye,
   Music2,
   ClipboardList,
+  Lock,
 } from "lucide-react";
 import { useEffect } from "react";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useFestivalData } from "@/hooks/useFestivalData";
 import { AbaInformacoes } from "@/components/festival/AbaInformacoes";
@@ -40,7 +42,7 @@ function FestivalPainel() {
   const { slug } = Route.useParams();
   const { tab } = useSearch({ from: "/festival/$slug" });
   const navigate = useNavigate({ from: "/festival/$slug" });
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const {
     festival,
     quadrilhas,
@@ -97,6 +99,7 @@ function FestivalPainel() {
   ];
 
   const presidente = festival.presidente?.trim() || profile?.nome || user?.email || "";
+  const isReadOnly = festival.locked && !isAdmin;
 
   return (
     <div className="min-h-screen bg-background">
@@ -133,6 +136,13 @@ function FestivalPainel() {
         </div>
       </header>
 
+      {isReadOnly && (
+        <div className="bg-destructive/10 border-b border-destructive/20 p-2 text-center text-sm font-semibold text-destructive">
+          <Lock className="inline-block mr-2 h-4 w-4" />
+          Este festival foi encerrado e travado por um administrador. Você pode apenas visualizar os dados.
+        </div>
+      )}
+
       <main className="mx-auto max-w-7xl px-2 py-6 sm:px-4">
         <Tabs value={activeTab} onValueChange={setTab} className="w-full">
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-secondary/50 p-1">
@@ -151,56 +161,58 @@ function FestivalPainel() {
             })}
           </TabsList>
 
-          <TabsContent value="info" className="mt-4">
-            <AbaInformacoes festival={festival} onSaved={reload} />
-          </TabsContent>
+          <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+            <TabsContent value="info" className="mt-4">
+              <AbaInformacoes festival={festival} onSaved={reload} />
+            </TabsContent>
 
-          <TabsContent value="quadrilha" className="mt-4">
-            <AbaQuadrilhas
-              festivalId={festival.id}
-              quadrilhas={quadrilhas}
-              cidadePadrao={festival.cidade}
-              dataPadrao={festival.data_inicio}
-              observacoes={festival.observacoes ?? ""}
-              onChange={reload}
-            />
-          </TabsContent>
+            <TabsContent value="quadrilha" className="mt-4">
+              <AbaQuadrilhas
+                festivalId={festival.id}
+                quadrilhas={quadrilhas}
+                cidadePadrao={festival.cidade}
+                dataPadrao={festival.data_inicio}
+                observacoes={festival.observacoes ?? ""}
+                onChange={reload}
+              />
+            </TabsContent>
 
-          <TabsContent value="lancamento" className="mt-4">
-            <AbaLancamento
-              festivalId={festival.id}
-              quadrilhas={quadrilhas}
-              jurados={jurados}
-              notas={notas}
-              penalidades={penalidades}
-              onChange={reload}
-            />
-          </TabsContent>
+            <TabsContent value="lancamento" className="mt-4">
+              <AbaLancamento
+                festivalId={festival.id}
+                quadrilhas={quadrilhas}
+                jurados={jurados}
+                notas={notas}
+                penalidades={penalidades}
+                onChange={reload}
+              />
+            </TabsContent>
 
-          <TabsContent value="conferencia" className="mt-4">
-            <AbaConferencia notas={notas} jurados={jurados} penalidades={penalidades} />
-          </TabsContent>
+            <TabsContent value="conferencia" className="mt-4">
+              <AbaConferencia notas={notas} jurados={jurados} penalidades={penalidades} />
+            </TabsContent>
 
-          <TabsContent value="classificacao" className="mt-4">
-            <AbaClassificacao
-              festival={festival}
-              notas={notas}
-              penalidades={penalidades}
-              jurados={jurados}
-              notasRpf={notasRpf}
-            />
-          </TabsContent>
+            <TabsContent value="classificacao" className="mt-4">
+              <AbaClassificacao
+                festival={festival}
+                notas={notas}
+                penalidades={penalidades}
+                jurados={jurados}
+                notasRpf={notasRpf}
+              />
+            </TabsContent>
 
-          <TabsContent value="rpf" className="mt-4">
-            <AbaRPF
-              festivalId={festival.id}
-              quadrilhas={quadrilhas}
-              jurados={jurados}
-              presidente={presidente}
-              notasRpf={notasRpf}
-              onChange={reload}
-            />
-          </TabsContent>
+            <TabsContent value="rpf" className="mt-4">
+              <AbaRPF
+                festivalId={festival.id}
+                quadrilhas={quadrilhas}
+                jurados={jurados}
+                presidente={presidente}
+                notasRpf={notasRpf}
+                onChange={reload}
+              />
+            </TabsContent>
+          </div>
         </Tabs>
       </main>
 

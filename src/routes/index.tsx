@@ -22,7 +22,24 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin, Shield } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatDateBR } from "@/lib/fequajuce";
 import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
@@ -41,10 +58,13 @@ export const Route = createFileRoute("/")({
 type Festival = {
   id: string;
   nome: string;
+  slug: string;
   cidade: string;
   categoria: string;
   data_inicio: string;
   data_fim: string;
+  presidente: string | null;
+  locked?: boolean | null;
 };
 
 function Dashboard() {
@@ -60,6 +80,10 @@ function Dashboard() {
   const [dataInicio, setDataInicio] = useState(hoje);
   const [dataFim, setDataFim] = useState(hoje);
   const [busy, setBusy] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState<"Geral" | "Adulta" | "Infantil">("Geral");
+  const [ordenacao, setOrdenacao] = useState<"alfabetica" | "data_asc" | "data_desc">("data_desc");
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; nome: string } | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -112,6 +136,49 @@ function Dashboard() {
       navigate({ to: "/festival/$slug", params: { slug: data.slug } });
     }
   }
+
+  async function toggleLock(id: string, currentLocked: boolean) {
+    if (!isAdmin) return;
+    setBusy(true);
+    const { error } = await supabase
+      .from("festivais")
+      .update({ locked: !currentLocked })
+      .eq("id", id);
+    setBusy(false);
+    if (error) {
+      toast.error("Erro ao alterar status: " + error.message);
+    } else {
+      toast.success(currentLocked ? "Festival destravado!" : "Festival travado!");
+      loadFestivais();
+    }
+  }
+
+  async function deleteFestival(id: string) {
+    if (!isAdmin) return;
+    setBusy(true);
+    const { error } = await supabase.from("festivais").delete().eq("id", id);
+    setBusy(false);
+    if (error) {
+      toast.error("Erro ao excluir festival: " + error.message);
+    } else {
+      toast.success("Festival excluído com sucesso!");
+      setConfirmDelete(null);
+      loadFestivais();
+    }
+  }
+
+  const festivaisFiltrados = festivais
+    .filter((f) => f.nome.toLowerCase().includes(busca.toLowerCase()))
+    .filter((f) => filtroCategoria === "Geral" || f.categoria === filtroCategoria)
+    .sort((a, b) => {
+      if (ordenacao === "alfabetica") {
+        return a.nome.localeCompare(b.nome);
+      } else if (ordenacao === "data_asc") {
+        return new Date(a.data_inicio).getTime() - new Date(b.data_inicio).getTime();
+      } else {
+        return new Date(b.data_inicio).getTime() - new Date(a.data_inicio).getTime();
+      }
+    });
 
   if (loading || !user) {
     return (
@@ -272,11 +339,45 @@ function Dashboard() {
           </Dialog>
         </div>
 
+        {/* Controles de Busca e Ordenação */}
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="w-full sm:max-w-xs">
+            <Input
+              placeholder="Buscar festival por nome..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <div className="w-full sm:w-auto flex flex-col gap-4 sm:flex-row">
+            <Select value={filtroCategoria} onValueChange={(v) => setFiltroCategoria(v as "Geral" | "Adulta" | "Infantil")}>
+              <SelectTrigger className="w-full sm:w-[150px]">
+                <SelectValue placeholder="Categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Geral">Geral</SelectItem>
+                <SelectItem value="Adulta">Adulta</SelectItem>
+                <SelectItem value="Infantil">Infantil</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={ordenacao} onValueChange={(v) => setOrdenacao(v as "alfabetica" | "data_asc" | "data_desc")}>
+              <SelectTrigger className="w-full sm:w-[220px]">
+                <SelectValue placeholder="Ordenar por" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="data_desc">Data (Mais recentes)</SelectItem>
+                <SelectItem value="data_asc">Data (Mais antigos)</SelectItem>
+                <SelectItem value="alfabetica">Ordem Alfabética</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         {carregando ? (
           <div className="py-12 text-center text-muted-foreground">
             Carregando festivais...
           </div>
-        ) : festivais.length === 0 ? (
+        ) : festivaisFiltrados.length === 0 ? (
           <Card className="border-dashed border-gold/30 bg-gradient-card p-12 text-center">
             <img
               src={sareLogo}
@@ -284,15 +385,15 @@ function Dashboard() {
               className="mx-auto mb-4 h-20 w-20 object-contain"
             />
             <h3 className="font-display text-xl font-semibold">
-              Nenhum festival ainda
+              Nenhum festival encontrado
             </h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Crie seu primeiro festival e comece a apuração.
+              Tente mudar a busca ou crie um novo festival.
             </p>
           </Card>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {festivais.map((f, idx) => (
+            {festivaisFiltrados.map((f, idx) => (
               <motion.div
                 key={f.id}
                 initial={{ opacity: 0, y: 12 }}
@@ -308,15 +409,63 @@ function Dashboard() {
                     <div className="h-2 bg-gradient-primary" />
                     <div className="p-5">
                       <div className="mb-3 flex items-center justify-between">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
-                            f.categoria === "Infantil"
-                              ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                              : "bg-gold/15 text-bronze"
-                          }`}
-                        >
-                          {f.categoria}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
+                              f.categoria === "Infantil"
+                                ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                                : "bg-gold/15 text-bronze"
+                            }`}
+                          >
+                            {f.categoria}
+                          </span>
+                          {f.locked && (
+                            <span className="flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-1 text-[10px] font-bold text-destructive uppercase tracking-wider">
+                              <Lock className="h-3 w-3" /> Travado
+                            </span>
+                          )}
+                        </div>
+                        {isAdmin && (
+                          <div onClick={(e) => e.preventDefault()}>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:bg-gold/20 hover:text-gold">
+                                  <span className="sr-only">Opções</span>
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  className="cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleLock(f.id, !!f.locked);
+                                  }}
+                                >
+                                  {f.locked ? (
+                                    <>
+                                      <Unlock className="mr-2 h-4 w-4" /> Destravar
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Lock className="mr-2 h-4 w-4 text-destructive" /> <span className="text-destructive font-semibold">Travar</span>
+                                    </>
+                                  )}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setConfirmDelete({ id: f.id, nome: f.nome });
+                                  }}
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" /> Excluir festival
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        )}
                       </div>
                       <h3 className="font-arial text-xl text-foreground group-hover:text-primary">
                         {f.nome}
@@ -330,6 +479,10 @@ function Dashboard() {
                           <Calendar className="h-4 w-4" />
                           {formatDateBR(f.data_inicio)}
                         </div>
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4" />
+                          Presidente: {f.presidente || "Não informado"}
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -340,7 +493,29 @@ function Dashboard() {
         )}
       </main>
 
-      
+      <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir festival?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o festival <strong>{confirmDelete?.nome}</strong>?
+              Esta ação não pode ser desfeita e todas as notas e quadrilhas vinculadas a ele serão apagadas permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={busy}
+              onClick={() => {
+                if (confirmDelete) deleteFestival(confirmDelete.id);
+              }}
+            >
+              {busy ? "Excluindo..." : "Sim, excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

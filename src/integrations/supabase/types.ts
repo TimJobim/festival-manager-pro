@@ -27,9 +27,11 @@ export type Database = {
           j3: string | null
           j4: string | null
           j5: string | null
+          locked: boolean | null
           nome: string
           observacoes: string | null
           presidente: string | null
+          slug: string
           user_id: string
         }
         Insert: {
@@ -44,9 +46,11 @@ export type Database = {
           j3?: string | null
           j4?: string | null
           j5?: string | null
+          locked?: boolean | null
           nome: string
           observacoes?: string | null
           presidente?: string | null
+          slug: string
           user_id: string
         }
         Update: {
@@ -61,9 +65,11 @@ export type Database = {
           j3?: string | null
           j4?: string | null
           j5?: string | null
+          locked?: boolean | null
           nome?: string
           observacoes?: string | null
           presidente?: string | null
+          slug?: string
           user_id?: string
         }
         Relationships: []

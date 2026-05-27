@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { CATEGORIAS, construirEspelho, processarRanking, type Nota, type Penalidade } from "@/lib/fequajuce";
+import { CATEGORIAS, ORDEM_SUBQUESITOS, construirEspelho, processarRanking, type Nota, type Penalidade } from "@/lib/fequajuce";
 
 export function AbaConferencia({
   notas,
@@ -117,7 +117,13 @@ export function AbaConferencia({
                 </Card>
               ) : (
                 gruposOrdenados.map((g) => {
-                  const linhasG = linhas.filter((l) => l.grupo === g);
+                  const linhasGRaw = linhas.filter((l) => l.grupo === g);
+                  const ordem = ORDEM_SUBQUESITOS[c] || [];
+                  const linhasG = [...linhasGRaw].sort((a, b) => {
+                    const ia = ordem.indexOf(a.subcategoria);
+                    const ib = ordem.indexOf(b.subcategoria);
+                    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                  });
                   const totalV = linhasG.reduce((a, b) => a + b.somaValida, 0);
                   const totalB = linhasG.reduce((a, b) => a + b.somaBruta, 0);
                   return (

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Sparkles, AlertTriangle } from "lucide-react";
@@ -136,9 +137,8 @@ function ResetPasswordPage() {
             <form onSubmit={handleReset} className="space-y-4">
               <div>
                 <Label htmlFor="nova">Nova senha</Label>
-                <Input
+                <PasswordInput
                   id="nova"
-                  type="password"
                   required
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
@@ -148,9 +148,8 @@ function ResetPasswordPage() {
               </div>
               <div>
                 <Label htmlFor="conf">Confirmar nova senha</Label>
-                <Input
+                <PasswordInput
                   id="conf"
-                  type="password"
                   required
                   value={confirmar}
                   onChange={(e) => setConfirmar(e.target.value)}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -192,9 +193,8 @@ function AuthPage() {
                 </div>
                 <div>
                   <Label htmlFor="senha-in">Senha</Label>
-                  <Input
+                  <PasswordInput
                     id="senha-in"
-                    type="password"
                     required
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
@@ -244,9 +244,8 @@ function AuthPage() {
                 </div>
                 <div>
                   <Label htmlFor="senha-up">Senha</Label>
-                  <Input
+                  <PasswordInput
                     id="senha-up"
-                    type="password"
                     required
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
@@ -256,9 +255,8 @@ function AuthPage() {
                 </div>
                 <div>
                   <Label htmlFor="conf-up">Confirmar senha</Label>
-                  <Input
+                  <PasswordInput
                     id="conf-up"
-                    type="password"
                     required
                     value={confirmar}
                     onChange={(e) => setConfirmar(e.target.value)}

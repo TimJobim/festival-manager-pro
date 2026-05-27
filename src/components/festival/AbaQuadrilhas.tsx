@@ -24,6 +24,7 @@ import type { Quadrilha } from "@/hooks/useFestivalData";
 import { formatDateBR, getQuadrilhaBaseNome, getQuadrilhaLabel } from "@/lib/fequajuce";
 import { CIDADES_CEARA } from "@/lib/cidades-ceara";
 import { useAuth } from "@/hooks/useAuth";
+import { logAdminAction } from "@/lib/audit";
 
 
 export function AbaQuadrilhas({
@@ -41,7 +42,7 @@ export function AbaQuadrilhas({
   observacoes: string;
   onChange: () => void;
 }) {
-  const { isAdmin } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [nome, setNome] = useState("");
   const [cidade, setCidade] = useState("");
   const [data, setData] = useState(dataPadrao);
@@ -75,6 +76,13 @@ export function AbaQuadrilhas({
     if (error) toast.error(error.message);
     else {
       toast.success(`Quadrilha "${novoRotulo}" cadastrada`);
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Cadastrou quadrilha",
+          `Quadrilha: ${novoRotulo}`,
+        );
+      }
       setNome("");
       setCidade("");
       onChange();
@@ -131,6 +139,13 @@ export function AbaQuadrilhas({
     if (error) toast.error(error.message);
     else {
       toast.success("Quadrilha atualizada");
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Editou quadrilha",
+          `De: ${qOriginal.nome} → Para: ${novoRotulo}`,
+        );
+      }
       setEditId(null);
       onChange();
     }
@@ -144,6 +159,13 @@ export function AbaQuadrilhas({
       await supabase.from("notas").delete().eq("festival_id", festivalId).eq("grupo", nm);
       await supabase.from("penalidades").delete().eq("festival_id", festivalId).eq("grupo", nm);
       toast.success("Quadrilha removida");
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Removeu quadrilha",
+          `Quadrilha: ${nm}`,
+        );
+      }
       onChange();
     }
   }

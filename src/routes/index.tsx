@@ -41,6 +41,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatDateBR } from "@/lib/fequajuce";
+import { logAdminAction } from "@/lib/audit";
 import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
 import { CIDADES_CEARA } from "@/lib/cidades-ceara";
@@ -149,6 +150,14 @@ function Dashboard() {
       toast.error("Erro ao alterar status: " + error.message);
     } else {
       toast.success(currentLocked ? "Festival destravado!" : "Festival travado!");
+      const fest = festivais.find((f) => f.id === id);
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          currentLocked ? "Destravou festival" : "Travou festival",
+          `Festival: ${fest?.nome ?? id}`,
+        );
+      }
       loadFestivais();
     }
   }
@@ -162,6 +171,14 @@ function Dashboard() {
       toast.error("Erro ao excluir festival: " + error.message);
     } else {
       toast.success("Festival excluído com sucesso!");
+      const fest = festivais.find((f) => f.id === id);
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Excluiu festival",
+          `Festival: ${fest?.nome ?? id}`,
+        );
+      }
       setConfirmDelete(null);
       loadFestivais();
     }

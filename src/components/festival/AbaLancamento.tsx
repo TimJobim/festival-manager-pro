@@ -18,6 +18,8 @@ import { CATEGORIAS, ORDEM_SUBQUESITOS, type Nota, type Penalidade } from "@/lib
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { LancamentoAvaliadorAccordion } from "@/components/festival/LancamentoAvaliadorAccordion";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/hooks/useAuth";
+import { logAdminAction } from "@/lib/audit";
 
 type Valores = Record<string, Record<string, Record<string, number>>>;
 
@@ -93,6 +95,7 @@ export function AbaLancamento({
   penalidades: Penalidade[];
   onChange: () => void | Promise<void>;
 }) {
+  const { user, profile } = useAuth();
   const [grupo, setGrupo] = useState<string>("");
   const [valores, setValores] = useState<Valores>({});
   const [penalidade, setPenalidade] = useState<string>("0");
@@ -287,6 +290,14 @@ export function AbaLancamento({
       } else {
         toast.success(`Notas de ${jurado} salvas em "${grupo}".`);
       }
+
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Salvou notas",
+          `Avaliador: ${jurado} | Quadrilha: ${grupo}`,
+        );
+      }
     } catch (error: any) {
       console.error("Erro ao salvar avaliador:", error);
       toast.error("Falha ao salvar: " + (error?.message || "Erro desconhecido"));
@@ -333,6 +344,13 @@ export function AbaLancamento({
       setDirtyPenalidade(false);
       await onChange();
       toast.success("Penalidades salvas com sucesso!");
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Salvou penalidades",
+          `Quadrilha: ${grupo} | Pontos: ${parseFloat(penalidade) || 0}${dm ? " | Marcador" : ""}${dr ? " | Rainha" : ""}${dn ? " | Noivos" : ""}`,
+        );
+      }
     } catch (error: any) {
       console.error("Erro ao salvar penalidade:", error);
       toast.error("Falha ao salvar penalidades: " + (error?.message || "Erro desconhecido"));

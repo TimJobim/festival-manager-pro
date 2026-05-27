@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          id: string
+          user_id: string | null
+          user_nome: string
+          user_email: string
+          acao: string
+          detalhes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          user_nome: string
+          user_email: string
+          acao: string
+          detalhes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          user_nome?: string
+          user_email?: string
+          acao?: string
+          detalhes?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       festivais: {
         Row: {
           categoria: string

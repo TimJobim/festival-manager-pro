@@ -313,6 +313,10 @@ export type Database = {
         Args: { _approved: boolean; _target_user_id: string }
         Returns: undefined
       }
+      admin_delete_user: {
+        Args: { _target_user_id: string }
+        Returns: undefined
+      }
       admin_list_users: {
         Args: never
         Returns: {

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Shield, ShieldOff, Loader2, Trash2 } from "lucide-react";
+import { ArrowLeft, Shield, ShieldOff, Loader2, Trash2, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SareFooter } from "@/components/SareFooter";
+import { logAdminAction } from "@/lib/audit";
+import * as XLSX from "xlsx-js-style";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -49,7 +51,7 @@ type AdminUser = {
 
 function AdminPage() {
   const navigate = useNavigate();
-  const { user, isAdmin, loading: authLoading } = useAuth();
+  const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -97,6 +99,14 @@ function AdminPage() {
       return;
     }
     toast.success(makeAdmin ? "Usuário promovido a administrador" : "Permissão removida");
+    const alvo = users.find((u) => u.id === targetId);
+    if (profile && user) {
+      logAdminAction(
+        { id: user.id, nome: profile.nome, email: profile.email },
+        makeAdmin ? "Promoveu a administrador" : "Removeu admin",
+        `Usuário: ${alvo?.nome ?? targetId} (${alvo?.email ?? ""})`,
+      );
+    }
     loadUsers();
   }
 
@@ -112,6 +122,14 @@ function AdminPage() {
       return;
     }
     toast.success(approved ? "Usuário aprovado com sucesso!" : "Aprovação suspensa");
+    const alvo = users.find((u) => u.id === targetId);
+    if (profile && user) {
+      logAdminAction(
+        { id: user.id, nome: profile.nome, email: profile.email },
+        approved ? "Aprovou usuário" : "Suspendeu usuário",
+        `Usuário: ${alvo?.nome ?? targetId} (${alvo?.email ?? ""})`,
+      );
+    }
     loadUsers();
   }
 
@@ -127,7 +145,81 @@ function AdminPage() {
       return;
     }
     toast.success("Usuário excluído com sucesso");
+    const alvo = users.find((u) => u.id === targetId);
+    if (profile && user) {
+      logAdminAction(
+        { id: user.id, nome: profile.nome, email: profile.email },
+        "Excluiu usuário",
+        `Usuário: ${alvo?.nome ?? targetId} (${alvo?.email ?? ""})`,
+      );
+    }
     loadUsers();
+  }
+
+  async function exportAuditLog() {
+    const { data, error } = await supabase
+      .from("admin_audit_log")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5000);
+
+    if (error) {
+      toast.error("Erro ao buscar histórico: " + error.message);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      toast.info("Nenhum registro de alteração encontrado.");
+      return;
+    }
+
+    const headerStyle = {
+      font: { bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "1E3A5F" } },
+      alignment: { horizontal: "center" as const },
+      border: {
+        bottom: { style: "thin" as const, color: { rgb: "000000" } },
+      },
+    };
+
+    const rows = data.map((log: any) => {
+      const dt = new Date(log.created_at);
+      return {
+        "Data": dt.toLocaleDateString("pt-BR"),
+        "Horário": dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        "Usuário": log.user_nome,
+        "Email": log.user_email,
+        "Ação": log.acao,
+        "Detalhes": log.detalhes ?? "",
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+
+    // Estilizar cabeçalho
+    const headers = Object.keys(rows[0]);
+    headers.forEach((_, i) => {
+      const cell = ws[XLSX.utils.encode_cell({ r: 0, c: i })];
+      if (cell) cell.s = headerStyle;
+    });
+
+    // Largura das colunas
+    ws["!cols"] = [
+      { wch: 12 },  // Data
+      { wch: 10 },  // Horário
+      { wch: 25 },  // Usuário
+      { wch: 30 },  // Email
+      { wch: 30 },  // Ação
+      { wch: 50 },  // Detalhes
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Histórico");
+
+    const agora = new Date();
+    const nomeArquivo = `historico_alteracoes_${agora.toISOString().slice(0, 10)}.xlsx`;
+    XLSX.writeFile(wb, nomeArquivo);
+    toast.success("Histórico exportado com sucesso!");
   }
 
   if (authLoading || !isAdmin) {
@@ -293,6 +385,18 @@ function AdminPage() {
             )}
           </Card>
         </motion.div>
+
+        <div className="mt-8 flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-foreground"
+            onClick={exportAuditLog}
+          >
+            <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
+            Exportar Histórico de Alterações
+          </Button>
+        </div>
       </main>
 
       <SareFooter />

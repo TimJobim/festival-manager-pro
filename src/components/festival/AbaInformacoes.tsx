@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import type { Festival } from "@/hooks/useFestivalData";
 import { useAuth } from "@/hooks/useAuth";
+import { logAdminAction } from "@/lib/audit";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertDialog,
@@ -53,7 +54,7 @@ export function AbaInformacoes({
   const [use5Judges, setUse5Judges] = useState(!!festival.j5);
   const [busy, setBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const { isAdmin } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -84,6 +85,13 @@ export function AbaInformacoes({
     if (error) toast.error("Erro ao salvar: " + error.message);
     else {
       toast.success("Informações atualizadas!");
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Editou informações do festival",
+          `Festival: ${festival.nome}`,
+        );
+      }
       onSaved();
     }
   }
@@ -100,6 +108,13 @@ export function AbaInformacoes({
       toast.error("Erro ao excluir: " + error.message);
     } else {
       toast.success("Festival excluído com sucesso!");
+      if (profile && user) {
+        logAdminAction(
+          { id: user.id, nome: profile.nome, email: profile.email },
+          "Excluiu festival",
+          `Festival: ${festival.nome}`,
+        );
+      }
       navigate({ to: "/" });
     }
   }

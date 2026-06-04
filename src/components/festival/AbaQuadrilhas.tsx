@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,8 @@ import { Plus, Trash2, Users, Pencil, Save, X, AlertCircle, ChevronUp, ChevronDo
 import type { Quadrilha } from "@/hooks/useFestivalData";
 import { formatDateBR, getQuadrilhaBaseNome, getQuadrilhaLabel } from "@/lib/fequajuce";
 import { CIDADES_CEARA } from "@/lib/cidades-ceara";
+import { QUADRILHAS_ADULTA, QUADRILHAS_INFANTIL } from "@/lib/quadrilhas-cadastradas";
+import type { QuadrilhaCadastrada } from "@/lib/quadrilhas-cadastradas";
 import { useAuth } from "@/hooks/useAuth";
 import { logAdminAction } from "@/lib/audit";
 
@@ -33,6 +35,7 @@ export function AbaQuadrilhas({
   cidadePadrao,
   dataPadrao,
   observacoes,
+  categoriaFestival,
   onChange,
 }: {
   festivalId: string;
@@ -40,6 +43,7 @@ export function AbaQuadrilhas({
   cidadePadrao: string;
   dataPadrao: string;
   observacoes: string;
+  categoriaFestival: string;
   onChange: () => void;
 }) {
   const { user, profile, isAdmin } = useAuth();
@@ -47,6 +51,63 @@ export function AbaQuadrilhas({
   const [cidade, setCidade] = useState("");
   const [data, setData] = useState(dataPadrao);
   const [busy, setBusy] = useState(false);
+
+  // Autocomplete state
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(-1);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const listaQuadrilhas: QuadrilhaCadastrada[] =
+    categoriaFestival === "Infantil" ? QUADRILHAS_INFANTIL : QUADRILHAS_ADULTA;
+
+  const sugestoesFiltradas = nome.trim().length > 0
+    ? listaQuadrilhas.filter((q) =>
+        q.nome.toUpperCase().includes(nome.toUpperCase())
+      )
+    : listaQuadrilhas;
+
+  function selecionarSugestao(q: QuadrilhaCadastrada) {
+    setNome(q.nome);
+    setCidade(q.cidade);
+    setShowSuggestions(false);
+    setHighlightIdx(-1);
+  }
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Scroll highlighted item into view
+  useEffect(() => {
+    if (highlightIdx >= 0 && listRef.current) {
+      const item = listRef.current.children[highlightIdx] as HTMLElement;
+      item?.scrollIntoView({ block: "nearest" });
+    }
+  }, [highlightIdx]);
+
+  function handleNomeKeyDown(e: React.KeyboardEvent) {
+    if (!showSuggestions) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightIdx((prev) => Math.min(prev + 1, sugestoesFiltradas.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightIdx((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === "Enter" && highlightIdx >= 0 && highlightIdx < sugestoesFiltradas.length) {
+      e.preventDefault();
+      selecionarSugestao(sugestoesFiltradas[highlightIdx]);
+    } else if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  }
 
   // Estados de edição inline
   const [editId, setEditId] = useState<string | null>(null);
@@ -180,16 +241,59 @@ export function AbaQuadrilhas({
         </p>
 
         <form onSubmit={adicionar} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-          <div>
+          <div ref={wrapperRef} style={{ position: "relative" }}>
             <Label>Nome da quadrilha</Label>
-            <Input value={nome} onChange={(e) => setNome(e.target.value)} required placeholder="Ex: Junina Flor do Sertão" />
+            <Input
+              value={nome}
+              onChange={(e) => {
+                setNome(e.target.value);
+                setShowSuggestions(true);
+                setHighlightIdx(-1);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onKeyDown={handleNomeKeyDown}
+              required
+              placeholder="Digite para buscar ou inserir nova..."
+              autoComplete="off"
+            />
+            {showSuggestions && (
+              <ul
+                ref={listRef}
+                className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg"
+              >
+                {sugestoesFiltradas.length > 0 ? (
+                  sugestoesFiltradas.map((q, idx) => (
+                    <li
+                      key={`${q.nome}-${q.cidade}`}
+                      className={`cursor-pointer px-3 py-2 text-sm transition-colors ${
+                        idx === highlightIdx
+                          ? "bg-primary/15 text-primary font-semibold"
+                          : "hover:bg-muted"
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selecionarSugestao(q);
+                      }}
+                      onMouseEnter={() => setHighlightIdx(idx)}
+                    >
+                      {q.nome}{" "}
+                      <span className="text-muted-foreground">({q.cidade})</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="px-3 py-2 text-sm text-muted-foreground italic">
+                    Nenhuma quadrilha encontrada — será inserida como nova
+                  </li>
+                )}
+              </ul>
+            )}
           </div>
           <div>
             <Label>Cidade</Label>
             <Input
               value={cidade}
               onChange={(e) => setCidade(e.target.value)}
-              placeholder="Ex: Iracema"
+              placeholder="Ex: FORTALEZA"
               list="cidades-ceara-quadrilhas"
               autoComplete="off"
             />

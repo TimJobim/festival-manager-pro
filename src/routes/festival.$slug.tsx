@@ -173,6 +173,7 @@ function FestivalPainel() {
                 cidadePadrao={festival.cidade}
                 dataPadrao={festival.data_inicio}
                 observacoes={festival.observacoes ?? ""}
+                categoriaFestival={festival.categoria}
                 onChange={reload}
               />
             </TabsContent>

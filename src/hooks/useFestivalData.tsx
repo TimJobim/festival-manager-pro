@@ -65,11 +65,14 @@ export function useFestivalData(slug: string) {
     const festivalId = f.id;
 
     // 2. Fetch related data using the festival's UUID
+    // Supabase PostgREST retorna no máximo 1000 linhas por padrão.
+    // Com até 40 quadrilhas × 24 subquesitos × 5 jurados = 4800 notas,
+    // precisamos de um limit explícito para não truncar silenciosamente.
     const [{ data: q }, { data: n }, { data: p }, { data: rpf }] = await Promise.all([
-      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("created_at"),
-      supabase.from("notas").select("*").eq("festival_id", festivalId),
-      supabase.from("penalidades").select("*").eq("festival_id", festivalId),
-      supabase.from("notas_rpf").select("*").eq("festival_id", festivalId),
+      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("created_at").limit(200),
+      supabase.from("notas").select("*").eq("festival_id", festivalId).limit(10000),
+      supabase.from("penalidades").select("*").eq("festival_id", festivalId).limit(200),
+      supabase.from("notas_rpf").select("*").eq("festival_id", festivalId).limit(500),
     ]);
 
     setFestival(f as Festival);

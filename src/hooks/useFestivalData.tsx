@@ -4,6 +4,45 @@ import type { Nota, Penalidade } from "@/lib/fequajuce";
 import { getJuradosAtivos } from "@/lib/fequajuce";
 import type { NotaRpf } from "@/components/festival/AbaRPF";
 
+/**
+ * Busca TODOS os registros de uma tabela paginando em lotes de PAGE_SIZE.
+ * O Supabase free tier limita cada request a 1000 linhas (max-rows do PostgREST).
+ * Esta função faz requests sequenciais com .range() até esgotar os resultados.
+ */
+const PAGE_SIZE = 1000;
+
+async function fetchAllRows<T>(
+  table: string,
+  filters: { column: string; value: string }[],
+  orderBy?: string,
+): Promise<T[]> {
+  const all: T[] = [];
+  let from = 0;
+
+  while (true) {
+    let query = supabase.from(table).select("*");
+    for (const f of filters) {
+      query = query.eq(f.column, f.value);
+    }
+    if (orderBy) {
+      query = query.order(orderBy);
+    }
+    query = query.range(from, from + PAGE_SIZE - 1);
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const rows = (data ?? []) as T[];
+    all.push(...rows);
+
+    // Se retornou menos que PAGE_SIZE, não há mais páginas
+    if (rows.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return all;
+}
+
 export type Festival = {
   id: string;
   user_id: string;
@@ -63,23 +102,24 @@ export function useFestivalData(slug: string) {
     }
 
     const festivalId = f.id;
+    const festivalFilter = [{ column: "festival_id", value: festivalId }];
 
     // 2. Fetch related data using the festival's UUID
-    // Supabase PostgREST retorna no máximo 1000 linhas por padrão.
-    // Com até 40 quadrilhas × 24 subquesitos × 5 jurados = 4800 notas,
-    // precisamos de um limit explícito para não truncar silenciosamente.
-    const [{ data: q }, { data: n }, { data: p }, { data: rpf }] = await Promise.all([
-      supabase.from("quadrilhas").select("*").eq("festival_id", festivalId).order("created_at").limit(200),
-      supabase.from("notas").select("*").eq("festival_id", festivalId).limit(10000),
-      supabase.from("penalidades").select("*").eq("festival_id", festivalId).limit(200),
-      supabase.from("notas_rpf").select("*").eq("festival_id", festivalId).limit(500),
+    // Usa fetchAllRows para paginar automaticamente e superar o limite de
+    // 1000 linhas do PostgREST (Supabase free tier).
+    // Com 40 quadrilhas × 24 subquesitos × 5 jurados = 4800 notas.
+    const [q, n, p, rpf] = await Promise.all([
+      fetchAllRows<Quadrilha>("quadrilhas", festivalFilter, "created_at"),
+      fetchAllRows<Nota>("notas", festivalFilter),
+      fetchAllRows<Penalidade>("penalidades", festivalFilter),
+      fetchAllRows<NotaRpf>("notas_rpf", festivalFilter),
     ]);
 
     setFestival(f as Festival);
-    setQuadrilhas((q ?? []) as Quadrilha[]);
-    setNotas((n ?? []) as Nota[]);
-    setPenalidades((p ?? []) as Penalidade[]);
-    setNotasRpf((rpf ?? []) as NotaRpf[]);
+    setQuadrilhas(q);
+    setNotas(n);
+    setPenalidades(p);
+    setNotasRpf(rpf);
     setLoading(false);
     initialLoaded.current = true;
   }, [slug]);

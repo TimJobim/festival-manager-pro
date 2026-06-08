@@ -1,8 +1,11 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import type { Nota, Penalidade } from "@/lib/fequajuce";
 import { getJuradosAtivos } from "@/lib/fequajuce";
 import type { NotaRpf } from "@/components/festival/AbaRPF";
+
+type TableName = keyof Database["public"]["Tables"];
 
 /**
  * Busca TODOS os registros de uma tabela paginando em lotes de PAGE_SIZE.
@@ -12,7 +15,7 @@ import type { NotaRpf } from "@/components/festival/AbaRPF";
 const PAGE_SIZE = 1000;
 
 async function fetchAllRows<T>(
-  table: string,
+  table: TableName,
   filters: { column: string; value: string }[],
   orderBy?: string,
 ): Promise<T[]> {

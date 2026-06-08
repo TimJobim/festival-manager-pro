@@ -75,11 +75,11 @@ export function AbaClassificacao({
 
   function baixarOficial() {
     const blob = exportarResultadosOficiais(info, rankings);
-    downloadBlob(blob, `${festival.nome}_resultados_oficiais.xlsx`);
+    downloadBlob(blob, `${festival.nome}_${festival.categoria}_resultados_oficiais.xlsx`);
   }
   function baixarAuditoria() {
     const blob = exportarAuditoria(info, rankings, espelho, notas, penalidades, jurados, notasRpf, observacoes);
-    downloadBlob(blob, `${festival.nome}_auditoria.xlsx`);
+    downloadBlob(blob, `${festival.nome}_${festival.categoria}_auditoria.xlsx`);
   }
 
   return (

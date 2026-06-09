@@ -139,7 +139,7 @@ function FestivalPainel() {
       {isReadOnly && (
         <div className="bg-destructive/10 border-b border-destructive/20 p-2 text-center text-sm font-semibold text-destructive">
           <Lock className="inline-block mr-2 h-4 w-4" />
-          Este festival foi encerrado e travado por um administrador. Você pode apenas visualizar os dados.
+          Este festival foi encerrado e travado por um administrador. Você pode apenas visualizar os dados e baixar a auditoria/resultado na aba Classificação.
         </div>
       )}
 
@@ -161,38 +161,47 @@ function FestivalPainel() {
             })}
           </TabsList>
 
-          <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+          {/* Abas bloqueadas quando festival travado (exceto Classificação que permite downloads) */}
             <TabsContent value="info" className="mt-4">
-              <AbaInformacoes festival={festival} onSaved={reload} />
+              <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+                <AbaInformacoes festival={festival} onSaved={reload} />
+              </div>
             </TabsContent>
 
             <TabsContent value="quadrilha" className="mt-4">
-              <AbaQuadrilhas
-                festivalId={festival.id}
-                quadrilhas={quadrilhas}
-                cidadePadrao={festival.cidade}
-                dataPadrao={festival.data_inicio}
-                observacoes={festival.observacoes ?? ""}
-                categoriaFestival={festival.categoria}
-                onChange={reload}
-              />
+              <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+                <AbaQuadrilhas
+                  festivalId={festival.id}
+                  quadrilhas={quadrilhas}
+                  cidadePadrao={festival.cidade}
+                  dataPadrao={festival.data_inicio}
+                  observacoes={festival.observacoes ?? ""}
+                  categoriaFestival={festival.categoria}
+                  onChange={reload}
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="lancamento" className="mt-4">
-              <AbaLancamento
-                festivalId={festival.id}
-                quadrilhas={quadrilhas}
-                jurados={jurados}
-                notas={notas}
-                penalidades={penalidades}
-                onChange={reload}
-              />
+              <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+                <AbaLancamento
+                  festivalId={festival.id}
+                  quadrilhas={quadrilhas}
+                  jurados={jurados}
+                  notas={notas}
+                  penalidades={penalidades}
+                  onChange={reload}
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="conferencia" className="mt-4">
-              <AbaConferencia notas={notas} jurados={jurados} penalidades={penalidades} />
+              <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+                <AbaConferencia notas={notas} jurados={jurados} penalidades={penalidades} />
+              </div>
             </TabsContent>
 
+            {/* Classificação: permite downloads mesmo com festival travado */}
             <TabsContent value="classificacao" className="mt-4">
               <AbaClassificacao
                 festival={festival}
@@ -204,16 +213,17 @@ function FestivalPainel() {
             </TabsContent>
 
             <TabsContent value="rpf" className="mt-4">
-              <AbaRPF
-                festivalId={festival.id}
-                quadrilhas={quadrilhas}
-                jurados={jurados}
-                presidente={presidente}
-                notasRpf={notasRpf}
-                onChange={reload}
-              />
+              <div className={cn(isReadOnly && "pointer-events-none opacity-90 select-none")}>
+                <AbaRPF
+                  festivalId={festival.id}
+                  quadrilhas={quadrilhas}
+                  jurados={jurados}
+                  presidente={presidente}
+                  notasRpf={notasRpf}
+                  onChange={reload}
+                />
+              </div>
             </TabsContent>
-          </div>
         </Tabs>
       </main>
 

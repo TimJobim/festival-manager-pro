@@ -72,7 +72,7 @@ function autoFitWorksheetColumns(
         const valStr = cell.w || (cell.v !== undefined && cell.v !== null ? String(cell.v) : "");
         if (valStr.length > 0) {
           const lines = valStr.split("\n");
-          const maxLineLen = Math.max(...lines.map((line) => line.length));
+          const maxLineLen = Math.max(...lines.map((line: string) => line.length));
           colWidths[c] = Math.max(colWidths[c] || minWidth, maxLineLen + padding);
         }
       }

@@ -1,8 +1,4 @@
-// =====================================================
 // Lista de quadrilhas pré-cadastradas FEQUAJUCE
-// Separadas por categoria: Adulta e Infantil
-// Todos os nomes e cidades em CAIXA ALTA
-// =====================================================
 
 export type QuadrilhaCadastrada = {
   nome: string;
@@ -101,9 +97,11 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "JUNINA OS MATUTOS", cidade: "FORTALEZA" },
   { nome: "JUNINA PÉ E CHÃO", cidade: "ARACOIABA" },
   { nome: "JUNINA RENASCER", cidade: "TABULEIRO DO NORTE" },
+  { nome: "JUNINA STREYTHO", cidade: "CANINDÉ" },
   { nome: "JUNINA UTUVA", cidade: "ALTO SANTO" },
   { nome: "JUNINA VIVA SÃO JOÃO", cidade: "FORTALEZA" },
   { nome: "LAMPIÃO & MARIA BONITA", cidade: "JAGUARIBARA" },
+  { nome: "LUAR DAS DUNAS", cidade: "FORTALEZA" },
   { nome: "LUAR DO SERTÃO", cidade: "SOBRAL" },
   { nome: "LUAR DO SERTÃO", cidade: "CAUCAIA" },
   { nome: "LUAR ENCANTADO", cidade: "TIANGUÁ" },

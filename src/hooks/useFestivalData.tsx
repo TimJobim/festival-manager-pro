@@ -28,7 +28,9 @@ async function fetchAllRows<T>(
       query = query.eq(f.column, f.value);
     }
     if (orderBy) {
-      query = query.order(orderBy);
+      query = query.order(orderBy).order("id");
+    } else {
+      query = query.order("id");
     }
     query = query.range(from, from + PAGE_SIZE - 1);
 

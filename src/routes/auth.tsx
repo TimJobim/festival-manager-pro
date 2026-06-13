@@ -131,7 +131,7 @@ function AuthPage() {
     }
     setForgotBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `https://sare.fequajuce.workers.dev/reset-password`,
     });
     setForgotBusy(false);
     if (error) {

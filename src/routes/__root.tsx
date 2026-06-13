@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PrintScreenBlocker } from "@/components/PrintScreenBlocker";
@@ -73,6 +73,14 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function ApprovalBarrier({ children }: { children: React.ReactNode }) {
   const { user, profile, isAdmin, loading, signOut } = useAuth();
+  const location = useLocation();
+
+  // Rotas públicas ou de autenticação/recuperação não devem ser bloqueadas pela barreira de aprovação
+  const isBypassRoute = ["/auth", "/reset-password"].includes(location.pathname);
+
+  if (isBypassRoute) {
+    return <>{children}</>;
+  }
 
   if (loading) {
     return (

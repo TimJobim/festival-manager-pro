@@ -203,18 +203,16 @@ function AuthPage() {
                 <Button type="submit" className="w-full bg-gradient-primary shadow-elegant" disabled={busy}>
                   {busy ? "Entrando..." : "Acessar Sistema"}
                 </Button>
-                {/* 
                 <button
                   type="button"
                   onClick={() => {
                     setForgotEmail(email);
                     setForgotOpen(true);
                   }}
-                  className="block w-full text-center text-xs text-primary hover:underline"
+                  className="block w-full text-center text-xs text-primary hover:underline mt-2 cursor-pointer"
                 >
                   Esqueci minha senha
                 </button>
-                */}
               </form>
             </TabsContent>
 

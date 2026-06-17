@@ -47,9 +47,13 @@ import {
   construirEspelho,
   processarRanking,
   CATEGORIAS,
+  type Nota,
+  type Penalidade,
 } from "@/lib/fequajuce";
 import { exportarResultadosOficiais, exportarAuditoria, downloadBlob } from "@/lib/excel-export";
 import { logAdminAction } from "@/lib/audit";
+import { fetchAllRows } from "@/hooks/useFestivalData";
+import type { NotaRpf } from "@/components/festival/AbaRPF";
 import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
 import { CIDADES_CEARA } from "@/lib/cidades-ceara";
@@ -158,44 +162,38 @@ function Dashboard() {
         count++;
         setExportingProgress(`Buscando dados de: ${fest.nome} (${count}/${selectedIds.length})...`);
         
-        const { data: notasData, error: notasError } = await supabase
-          .from("notas")
-          .select("*")
-          .eq("festival_id", id);
-          
-        if (notasError) {
+        const festivalFilter = [{ column: "festival_id", value: id }];
+        let notasData: Nota[] = [];
+        try {
+          notasData = await fetchAllRows<Nota>("notas", festivalFilter);
+        } catch (notasError: any) {
           toast.error(`Erro ao carregar notas de ${fest.nome}: ${notasError.message}`);
           continue;
         }
         
-        const { data: penalidadesData, error: penalidadesError } = await supabase
-          .from("penalidades")
-          .select("*")
-          .eq("festival_id", id);
-          
-        if (penalidadesError) {
+        let penalidadesData: Penalidade[] = [];
+        try {
+          penalidadesData = await fetchAllRows<Penalidade>("penalidades", festivalFilter);
+        } catch (penalidadesError: any) {
           toast.error(`Erro ao carregar penalidades de ${fest.nome}: ${penalidadesError.message}`);
           continue;
         }
 
-        let notasRpfData: any[] = [];
+        let notasRpfData: NotaRpf[] = [];
         if (tipo === "auditoria") {
-          const { data: rpfData, error: rpfError } = await supabase
-            .from("notas_rpf")
-            .select("*")
-            .eq("festival_id", id);
-          if (rpfError) {
+          try {
+            notasRpfData = await fetchAllRows<NotaRpf>("notas_rpf", festivalFilter);
+          } catch (rpfError: any) {
             toast.error(`Erro ao carregar RPF de ${fest.nome}: ${rpfError.message}`);
             continue;
           }
-          notasRpfData = rpfData || [];
         }
 
         const jurados = getJuradosAtivos(fest);
-        const espelho = construirEspelho(notasData || [], jurados);
+        const espelho = construirEspelho(notasData, jurados);
         const rankings: Record<string, ReturnType<typeof processarRanking>> = {};
         
-        const quadrilhaRanking = processarRanking(espelho, "QUADRILHA", penalidadesData || []);
+        const quadrilhaRanking = processarRanking(espelho, "QUADRILHA", penalidadesData);
         rankings["QUADRILHA"] = quadrilhaRanking;
 
         const quadrilhaPosicoes: Record<string, number> = {};
@@ -205,7 +203,7 @@ function Dashboard() {
 
         for (const c of CATEGORIAS) {
           if (c === "QUADRILHA") continue;
-          rankings[c] = processarRanking(espelho, c, penalidadesData || [], quadrilhaPosicoes);
+          rankings[c] = processarRanking(espelho, c, penalidadesData, quadrilhaPosicoes);
         }
 
         const info = {
@@ -225,8 +223,8 @@ function Dashboard() {
             info,
             rankings,
             espelho,
-            notasData || [],
-            penalidadesData || [],
+            notasData,
+            penalidadesData,
             jurados,
             notasRpfData,
             fest.observacoes ?? ""

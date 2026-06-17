@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -22,7 +23,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2 } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2, Download, Loader2, CheckSquare, X, FileSpreadsheet } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,7 +41,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatDateBR } from "@/lib/fequajuce";
+import {
+  formatDateBR,
+  getJuradosAtivos,
+  construirEspelho,
+  processarRanking,
+  CATEGORIAS,
+} from "@/lib/fequajuce";
+import { exportarResultadosOficiais, exportarAuditoria, downloadBlob } from "@/lib/excel-export";
 import { logAdminAction } from "@/lib/audit";
 import sareLogo from "@/brand/sare-logo.png";
 import { generateSlug } from "@/lib/utils";
@@ -66,6 +74,12 @@ type Festival = {
   data_fim: string;
   presidente: string | null;
   locked?: boolean | null;
+  j1?: string | null;
+  j2?: string | null;
+  j3?: string | null;
+  j4?: string | null;
+  j5?: string | null;
+  observacoes?: string | null;
 };
 
 function Dashboard() {
@@ -85,6 +99,153 @@ function Dashboard() {
   const [filtroCategoria, setFiltroCategoria] = useState<"Geral" | "Adulta" | "Infantil">("Geral");
   const [ordenacao, setOrdenacao] = useState<"alfabetica" | "data_asc" | "data_desc">("data_desc");
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; nome: string } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [exportingProgress, setExportingProgress] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [busca, filtroCategoria, isSelectionMode]);
+
+  async function lockSelecionados(lock: boolean) {
+    if (!isAdmin || selectedIds.length === 0) return;
+    setBusy(true);
+    
+    try {
+      const { error } = await supabase
+        .from("festivais")
+        .update({ locked: lock })
+        .in("id", selectedIds);
+        
+      if (error) {
+        toast.error("Erro ao alterar status dos festivais: " + error.message);
+      } else {
+        toast.success(lock ? "Festivais travados com sucesso!" : "Festivais destravados com sucesso!");
+        
+        if (profile && user) {
+          const nomesSelecionados = festivais
+            .filter((f) => selectedIds.includes(f.id))
+            .map((f) => f.nome)
+            .join(", ");
+            
+          logAdminAction(
+            { id: user.id, nome: profile.nome, email: profile.email },
+            lock ? "Travou festivais em lote" : "Destravou festivais em lote",
+            `Festivais: ${nomesSelecionados}`,
+          );
+        }
+        setSelectedIds([]);
+        setIsSelectionMode(false);
+        loadFestivais();
+      }
+    } catch (err: any) {
+      toast.error("Erro ao alterar status: " + err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function baixarSelecionados(tipo: "oficial" | "auditoria") {
+    if (selectedIds.length === 0) return;
+    setExportingProgress(`Iniciando exportação de ${selectedIds.length} festivais...`);
+    
+    try {
+      let count = 0;
+      for (const id of selectedIds) {
+        const fest = festivais.find((f) => f.id === id);
+        if (!fest) continue;
+        
+        count++;
+        setExportingProgress(`Buscando dados de: ${fest.nome} (${count}/${selectedIds.length})...`);
+        
+        const { data: notasData, error: notasError } = await supabase
+          .from("notas")
+          .select("*")
+          .eq("festival_id", id);
+          
+        if (notasError) {
+          toast.error(`Erro ao carregar notas de ${fest.nome}: ${notasError.message}`);
+          continue;
+        }
+        
+        const { data: penalidadesData, error: penalidadesError } = await supabase
+          .from("penalidades")
+          .select("*")
+          .eq("festival_id", id);
+          
+        if (penalidadesError) {
+          toast.error(`Erro ao carregar penalidades de ${fest.nome}: ${penalidadesError.message}`);
+          continue;
+        }
+
+        let notasRpfData: any[] = [];
+        if (tipo === "auditoria") {
+          const { data: rpfData, error: rpfError } = await supabase
+            .from("notas_rpf")
+            .select("*")
+            .eq("festival_id", id);
+          if (rpfError) {
+            toast.error(`Erro ao carregar RPF de ${fest.nome}: ${rpfError.message}`);
+            continue;
+          }
+          notasRpfData = rpfData || [];
+        }
+
+        const jurados = getJuradosAtivos(fest);
+        const espelho = construirEspelho(notasData || [], jurados);
+        const rankings: Record<string, ReturnType<typeof processarRanking>> = {};
+        
+        const quadrilhaRanking = processarRanking(espelho, "QUADRILHA", penalidadesData || []);
+        rankings["QUADRILHA"] = quadrilhaRanking;
+
+        const quadrilhaPosicoes: Record<string, number> = {};
+        quadrilhaRanking.forEach((item) => {
+          quadrilhaPosicoes[item.quadrilha] = item.posicao;
+        });
+
+        for (const c of CATEGORIAS) {
+          if (c === "QUADRILHA") continue;
+          rankings[c] = processarRanking(espelho, c, penalidadesData || [], quadrilhaPosicoes);
+        }
+
+        const info = {
+          nome: fest.nome,
+          cidade: fest.cidade,
+          categoria: fest.categoria,
+          data_inicio: formatDateBR(fest.data_inicio),
+          data_fim: formatDateBR(fest.data_fim),
+          presidente: fest.presidente ?? "",
+        };
+
+        if (tipo === "oficial") {
+          const blob = exportarResultadosOficiais(info, rankings);
+          downloadBlob(blob, `${fest.nome}_${fest.categoria}_resultados_oficiais.xlsx`);
+        } else {
+          const blob = exportarAuditoria(
+            info,
+            rankings,
+            espelho,
+            notasData || [],
+            penalidadesData || [],
+            jurados,
+            notasRpfData,
+            fest.observacoes ?? ""
+          );
+          downloadBlob(blob, `${fest.nome}_${fest.categoria}_auditoria.xlsx`);
+        }
+        
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+      
+      toast.success("Todos os resultados selecionados foram baixados!");
+      setSelectedIds([]);
+      setIsSelectionMode(false);
+    } catch (err: any) {
+      toast.error("Erro durante a exportação em lote: " + err.message);
+    } finally {
+      setExportingProgress(null);
+    }
+  }
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -185,7 +346,14 @@ function Dashboard() {
   }
 
   const festivaisFiltrados = festivais
-    .filter((f) => f.nome.toLowerCase().includes(busca.toLowerCase()))
+    .filter((f) => {
+      const termo = busca.toLowerCase();
+      const matchNome = f.nome.toLowerCase().includes(termo);
+      const matchPresidente = f.presidente
+        ? f.presidente.toLowerCase().includes(termo)
+        : false;
+      return matchNome || matchPresidente;
+    })
     .filter((f) => filtroCategoria === "Geral" || f.categoria === filtroCategoria)
     .sort((a, b) => {
       if (ordenacao === "alfabetica") {
@@ -365,7 +533,28 @@ function Dashboard() {
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <div className="w-full sm:w-auto flex flex-col gap-4 sm:flex-row">
+          <div className="w-full sm:w-auto flex flex-col gap-4 sm:flex-row items-stretch sm:items-center">
+            {isAdmin && (
+              <Button
+                variant={isSelectionMode ? "secondary" : "outline"}
+                onClick={() => {
+                  setIsSelectionMode(!isSelectionMode);
+                  setSelectedIds([]);
+                }}
+                className="flex items-center gap-1.5 text-xs sm:text-sm h-10 px-4"
+              >
+                {isSelectionMode ? (
+                  <>
+                    <X className="h-4 w-4" /> Cancelar Seleção
+                  </>
+                ) : (
+                  <>
+                    <CheckSquare className="h-4 w-4" /> Selecionar
+                  </>
+                )}
+              </Button>
+            )}
+
             <Select value={filtroCategoria} onValueChange={(v) => setFiltroCategoria(v as "Geral" | "Adulta" | "Infantil")}>
               <SelectTrigger className="w-full sm:w-[150px]">
                 <SelectValue placeholder="Categoria" />
@@ -389,6 +578,109 @@ function Dashboard() {
             </Select>
           </div>
         </div>
+
+        {/* Barra de Ações em Lote */}
+        {isSelectionMode && !carregando && festivaisFiltrados.length > 0 && (
+          <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card/60 p-4 backdrop-blur sm:flex-row sm:items-center animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="select-all"
+                checked={
+                  selectedIds.length > 0 &&
+                  festivaisFiltrados.every((f) => selectedIds.includes(f.id))
+                }
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    setSelectedIds(festivaisFiltrados.map((f) => f.id));
+                  } else {
+                    setSelectedIds([]);
+                  }
+                }}
+              />
+              <Label htmlFor="select-all" className="cursor-pointer text-sm font-medium">
+                Selecionar Todos ({festivaisFiltrados.length} festivais)
+              </Label>
+            </div>
+            
+            <div className="flex flex-wrap items-center justify-between gap-4 w-full sm:w-auto sm:justify-end">
+              <span className="text-sm text-muted-foreground font-semibold">
+                {selectedIds.length} selecionado{selectedIds.length === 1 ? "" : "s"}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  onClick={() => baixarSelecionados("oficial")}
+                  disabled={selectedIds.length === 0 || !!exportingProgress || busy}
+                  className="bg-gradient-primary shadow-elegant"
+                  size="sm"
+                >
+                  {exportingProgress ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Exportando...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="mr-2 h-4 w-4" />
+                      Exportar Oficiais
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  onClick={() => baixarSelecionados("auditoria")}
+                  disabled={selectedIds.length === 0 || !!exportingProgress || busy}
+                  variant="outline"
+                  className="border-primary/45 text-primary hover:bg-primary/10"
+                  size="sm"
+                >
+                  {exportingProgress ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Exportando...
+                    </>
+                  ) : (
+                    <>
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      Exportar Auditorias
+                    </>
+                  )}
+                </Button>
+                
+                {isAdmin && (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => lockSelecionados(true)}
+                      disabled={selectedIds.length === 0 || !!exportingProgress || busy}
+                      className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                      size="sm"
+                    >
+                      <Lock className="mr-2 h-4 w-4" />
+                      Travar Selecionados
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => lockSelecionados(false)}
+                      disabled={selectedIds.length === 0 || !!exportingProgress || busy}
+                      className="border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+                      size="sm"
+                    >
+                      <Unlock className="mr-2 h-4 w-4" />
+                      Destravar Selecionados
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {exportingProgress && (
+          <div className="mb-6 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary font-semibold flex items-center gap-2 animate-pulse">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {exportingProgress}
+          </div>
+        )}
 
         {carregando ? (
           <div className="py-12 text-center text-muted-foreground">
@@ -427,6 +719,26 @@ function Dashboard() {
                     <div className="p-5">
                       <div className="mb-3 flex items-center justify-between">
                         <div className="flex items-center gap-2">
+                          {isSelectionMode && (
+                            <div
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                              className="mr-1 animate-in zoom-in-75 duration-150"
+                            >
+                              <Checkbox
+                                checked={selectedIds.includes(f.id)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedIds((prev) =>
+                                    checked
+                                      ? [...prev, f.id]
+                                      : prev.filter((id) => id !== f.id)
+                                  );
+                                }}
+                              />
+                            </div>
+                          )}
                           <span
                             className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
                               f.categoria === "Infantil"

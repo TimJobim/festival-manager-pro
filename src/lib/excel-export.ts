@@ -149,27 +149,15 @@ export function exportarResultadosOficiais(
   for (const [cat, ranking] of Object.entries(resultadosPorCategoria)) {
     if (ranking.length === 0) continue;
 
-    const headers =
-      cat === "QUADRILHA"
-        ? ["Posição", "Quadrilha", "TOTAL VÁLIDO", "Penalidade", "Desempate"]
-        : ["Posição", "Quadrilha", "TOTAL VÁLIDO", "Penalidade", "Desempate"];
+    const headers = ["Posição", "Quadrilha", "Total", "Desempate", "Penalidade"];
 
     const rows = ranking.map((r) => {
-      if (cat === "QUADRILHA") {
-        return [
-          r.posicao,
-          r.quadrilha,
-          r.totalValido.toFixed(1),
-          (r.penalidade || 0).toFixed(1),
-          r.desempate || "",
-        ];
-      }
       return [
         r.posicao,
         r.quadrilha,
-        r.totalValido.toFixed(1),
-        (r.penalidade || 0).toFixed(1),
+        r.totalValido.toFixed(1).replace(".", ","),
         r.desempate || "",
+        (r.penalidade || 0).toFixed(1).replace(".", ","),
       ];
     });
 

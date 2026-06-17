@@ -5,7 +5,7 @@ import type { Nota, Penalidade } from "@/lib/fequajuce";
 import { getJuradosAtivos } from "@/lib/fequajuce";
 import type { NotaRpf } from "@/components/festival/AbaRPF";
 
-type TableName = keyof Database["public"]["Tables"];
+export type TableName = keyof Database["public"]["Tables"];
 
 /**
  * Busca TODOS os registros de uma tabela paginando em lotes de PAGE_SIZE.
@@ -14,7 +14,7 @@ type TableName = keyof Database["public"]["Tables"];
  */
 const PAGE_SIZE = 1000;
 
-async function fetchAllRows<T>(
+export async function fetchAllRows<T>(
   table: TableName,
   filters: { column: string; value: string }[],
   orderBy?: string,

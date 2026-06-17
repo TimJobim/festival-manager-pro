@@ -12,7 +12,7 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "AMOR JUNINO", cidade: "MERUOCA" },
   { nome: "AMOR QUADRILHEIRO", cidade: "FORTALEZA" },
   { nome: "ARRAIÁ DA CUMADE MOÇA", cidade: "MORADA NOVA" },
-  { nome: "ARRAIA DA JUVENTUDE", cidade: "IPU" },
+  { nome: "ARRAIÁ DA JUVENTUDE", cidade: "IPU" },
   { nome: "ARRAIÁ DO MEU SERTÃO", cidade: "SÃO GONÇALO DO AMARANTE" },
   { nome: "ARRAIÁ DO RIBULIÇO", cidade: "CHOROZINHO" },
   { nome: "ARRAIÁ DO SÃO BENÉ", cidade: "SÃO BENEDITO" },

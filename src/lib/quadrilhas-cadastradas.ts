@@ -173,6 +173,7 @@ export const QUADRILHAS_INFANTIL: QuadrilhaCadastrada[] = [
   { nome: "JUNINA TERRA DA LUZ", cidade: "SOBRAL" },
   { nome: "LUAR JUNINO", cidade: "CAUCAIA" },
   { nome: "LUARTE", cidade: "PARAMOTI" },
+  { nome: "LUME DA FOGUEIRA", cidade: "EUSÉBIO" },
   { nome: "MARIA FLOR", cidade: "PENTECOSTE" },
   { nome: "MOLEKADA JUNINA", cidade: "CARIRÉ" },
   { nome: "NOITE DE LUAR", cidade: "CAMOCIM" },

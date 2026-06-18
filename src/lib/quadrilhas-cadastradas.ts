@@ -165,6 +165,7 @@ export const QUADRILHAS_INFANTIL: QuadrilhaCadastrada[] = [
   { nome: "CUMADE MILCA", cidade: "FORTALEZA" },
   { nome: "ENCANTO JUNINO INFANTIL", cidade: "FORTALEZA" },
   { nome: "FILHOS DE JOSÉ", cidade: "PACAJUS" },
+  { nome: "FLOR DO VALE", cidade: "GENERAL SAMPAIO" },
   { nome: "FLOR JUNINA", cidade: "FORTALEZA" },
   { nome: "FULÔ DO VALE", cidade: "SÃO GONÇALO DO AMARANTE" },
   { nome: "JEITO JUNINO", cidade: "PACAJUS" },

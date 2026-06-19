@@ -10,6 +10,7 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "ALEGRIA DO SERTÃO", cidade: "IPUEIRAS" },
   { nome: "AMOR CEARENSE", cidade: "PARACURU" },
   { nome: "AMOR JUNINO", cidade: "MERUOCA" },
+  { nome: "AMOR NORDESTINO", cidade: "FORTALEZA" },
   { nome: "AMOR QUADRILHEIRO", cidade: "FORTALEZA" },
   { nome: "ARRAIÁ DA CUMADE MOÇA", cidade: "MORADA NOVA" },
   { nome: "ARRAIÁ DA JUVENTUDE", cidade: "IPU" },
@@ -154,6 +155,7 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "XAXADO & BAIÃO", cidade: "MILHÃ" },
   { nome: "XODÓ AMONTADENSE", cidade: "AMONTADA" },
   { nome: "ZÉ MORINGA", cidade: "FORTALEZA" },
+  { nome: "ZÉ TESTINHA", cidade: "FORTALEZA" },
 ];
 
 export const QUADRILHAS_INFANTIL: QuadrilhaCadastrada[] = [

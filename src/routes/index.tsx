@@ -23,7 +23,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2, Download, Loader2, CheckSquare, X, FileSpreadsheet } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2, Download, Loader2, CheckSquare, X, FileSpreadsheet, Trophy } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -84,6 +84,7 @@ type Festival = {
   j4?: string | null;
   j5?: string | null;
   observacoes?: string | null;
+  quadrilhasStr?: string; // Para busca
 };
 
 function Dashboard() {
@@ -257,10 +258,23 @@ function Dashboard() {
     setCarregando(true);
     const { data, error } = await supabase
       .from("festivais")
-      .select("*")
+      .select("*, notas(grupo)")
       .order("created_at", { ascending: false });
-    if (error) toast.error("Erro ao carregar festivais");
-    else setFestivais(data ?? []);
+      
+    if (error) {
+      toast.error("Erro ao carregar festivais");
+    } else {
+      const formatted = (data ?? []).map((f: any) => {
+        const uniqueQ = Array.from(new Set((f.notas || []).map((n: any) => n.grupo?.toLowerCase() || "")));
+        // Remove a propriedade notas original para não pesar o state
+        const { notas, ...rest } = f;
+        return {
+          ...rest,
+          quadrilhasStr: uniqueQ.join(" | ")
+        };
+      });
+      setFestivais(formatted);
+    }
     setCarregando(false);
   }
 
@@ -350,7 +364,10 @@ function Dashboard() {
       const matchPresidente = f.presidente
         ? f.presidente.toLowerCase().includes(termo)
         : false;
-      return matchNome || matchPresidente;
+      const matchQuadrilha = f.quadrilhasStr
+        ? f.quadrilhasStr.includes(termo)
+        : false;
+      return matchNome || matchPresidente || matchQuadrilha;
     })
     .filter((f) => filtroCategoria === "Geral" || f.categoria === filtroCategoria)
     .sort((a, b) => {
@@ -399,6 +416,18 @@ function Dashboard() {
                 </span>
               )}
             </div>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="border-gold/60 bg-transparent text-gold hover:bg-gold/10 hover:text-gold"
+              >
+                <Link to="/ranking">
+                  <Trophy className="mr-2 h-4 w-4" /> Ranking
+                </Link>
+              </Button>
+            )}
             {isAdmin && (
               <Button
                 variant="outline"
@@ -526,7 +555,7 @@ function Dashboard() {
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full sm:max-w-xs">
             <Input
-              placeholder="Buscar festival por nome..."
+              placeholder="Buscar festival ou quadrilha..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />

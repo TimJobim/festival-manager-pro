@@ -107,6 +107,7 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "JUNINA ENCANTO", cidade: "HIDROLÂNDIA" },
   { nome: "JUNINA EVOLUÇÃO", cidade: "UBAJARA" },
   { nome: "JUNINA EXPLOSÃO", cidade: "AQUIRAZ" },
+  { nome: "JUNINA GIRASSOL", cidade: "SÃO GONÇALO DO AMARANTE" },
   { nome: "JUNINA JACARECOARA", cidade: "JIJOCA DE JERICOACOARA" },
   { nome: "JUNINA LEGADO", cidade: "PARAIPABA" },
   { nome: "JUNINA OS MATUTOS", cidade: "FORTALEZA" },

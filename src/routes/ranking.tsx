@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -65,6 +65,7 @@ function RankingPage() {
   const [ranking, setRanking] = useState<RankingGeralEntry[]>([]);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!authLoading) {
@@ -77,10 +78,17 @@ function RankingPage() {
   }, [authLoading, user, isAdmin, navigate]);
 
   useEffect(() => {
-    if (user?.id) carregarRanking();
+    if (user?.id) {
+      // Clear stale ranking data immediately on category switch
+      setRanking([]);
+      setExpandedRow(null);
+      carregarRanking();
+    }
   }, [user?.id, categoria]);
 
   async function carregarRanking() {
+    // Increment request ID to track the latest request and ignore stale ones
+    const thisRequestId = ++requestIdRef.current;
     setCarregando(true);
     try {
       // 1. Buscar todos os festivais da categoria
@@ -88,6 +96,9 @@ function RankingPage() {
         .from("festivais")
         .select("id, nome, cidade, categoria, j1, j2, j3, j4, j5")
         .eq("categoria", categoria);
+
+      // If a newer request was started, discard this result
+      if (thisRequestId !== requestIdRef.current) return;
 
       if (festErr) {
         toast.error("Erro ao carregar festivais: " + festErr.message);
@@ -122,11 +133,16 @@ function RankingPage() {
         });
 
         const results = await Promise.all(promises);
+        // Check again after each batch in case the user switched categories
+        if (thisRequestId !== requestIdRef.current) return;
         for (const r of results) {
           notasPorFestival.set(r.id, r.notas);
           penalidadesPorFestival.set(r.id, r.penalidades);
         }
       }
+
+      // Final staleness check before updating state
+      if (thisRequestId !== requestIdRef.current) return;
 
       // 3. Calcular ranking
       const result = calcularRankingGeral(
@@ -139,9 +155,15 @@ function RankingPage() {
       setRanking(result);
       setUltimaAtualizacao(new Date());
     } catch (err: any) {
-      toast.error("Erro ao calcular ranking: " + err.message);
+      // Only show error if this is still the latest request
+      if (thisRequestId === requestIdRef.current) {
+        toast.error("Erro ao calcular ranking: " + err.message);
+      }
     } finally {
-      setCarregando(false);
+      // Only clear loading if this is still the latest request
+      if (thisRequestId === requestIdRef.current) {
+        setCarregando(false);
+      }
     }
   }
 
@@ -266,7 +288,7 @@ function RankingPage() {
                   Ranking Geral
                 </h1>
                 <p className="text-xs font-semibold text-white/80">
-                  Classificação para o Festival Estadual — Art. 47/48
+                  Classificação para o Festival Cearense — Art. 47/48
                 </p>
               </div>
             </div>
@@ -585,7 +607,7 @@ function RankingPage() {
                             )}
                           </TableCell>
                           <TableCell>
-                            {entry.qualificada && entry.notasPorFestival.length > 0 && (
+                            {entry.notasPorFestival.length > 0 && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -606,7 +628,7 @@ function RankingPage() {
                           </TableCell>
                         </motion.tr>
                         {/* Expanded detail row */}
-                        {isExpanded && (
+                        {isExpanded && entry.notasPorFestival.length > 0 && (
                           <tr>
                             <td
                               colSpan={8}
@@ -647,15 +669,17 @@ function DetailPanel({ entry }: { entry: RankingGeralEntry }) {
     (a, b) => b.totalValido - a.totalValido,
   );
 
+  const hasUsedNotes = entry.notasUsadas.length > 0;
+
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-foreground mb-2">
         Notas por festival ({entry.festivaisParticipados} participações · mínimo{" "}
-        {entry.minimoExigido} · {entry.notasUsadas.length} notas usadas)
+        {entry.minimoExigido}{hasUsedNotes ? ` · ${entry.notasUsadas.length} notas usadas` : " · não qualificada"})
       </p>
       <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {notasOrdenadas.map((nf, i) => {
-          const usada = entry.notasUsadas.includes(nf.totalValido);
+          const usada = hasUsedNotes && entry.notasUsadas.includes(nf.totalValido);
           return (
             <div
               key={nf.festivalId + "-" + i}
@@ -676,23 +700,30 @@ function DetailPanel({ entry }: { entry: RankingGeralEntry }) {
           );
         })}
       </div>
-      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-        <span>
-          Soma usada:{" "}
-          <strong className="text-foreground">
-            {entry.notasUsadas.reduce((a, b) => a + b, 0).toFixed(1)}
-          </strong>
-        </span>
-        <span>÷</span>
-        <span>
-          <strong className="text-foreground">{entry.notasUsadas.length}</strong>{" "}
-          apresentações
-        </span>
-        <span>=</span>
-        <span className="font-bold text-primary">
-          {entry.media.toFixed(3)}
-        </span>
-      </div>
+      {hasUsedNotes && (
+        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            Soma usada:{" "}
+            <strong className="text-foreground">
+              {entry.notasUsadas.reduce((a, b) => a + b, 0).toFixed(1)}
+            </strong>
+          </span>
+          <span>÷</span>
+          <span>
+            <strong className="text-foreground">{entry.notasUsadas.length}</strong>{" "}
+            apresentações
+          </span>
+          <span>=</span>
+          <span className="font-bold text-primary">
+            {entry.media.toFixed(3)}
+          </span>
+        </div>
+      )}
+      {!hasUsedNotes && (
+        <div className="mt-2 text-xs text-muted-foreground italic">
+          Faltam {entry.minimoExigido - entry.festivaisParticipados} festival(is) para atingir o mínimo exigido.
+        </div>
+      )}
     </div>
   );
 }

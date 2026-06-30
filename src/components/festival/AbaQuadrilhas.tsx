@@ -5,6 +5,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Table,
   TableBody,
   TableCell,
@@ -108,6 +118,9 @@ export function AbaQuadrilhas({
       setShowSuggestions(false);
     }
   }
+
+  // Estado de confirmação de exclusão
+  const [confirmDeleteQuadrilha, setConfirmDeleteQuadrilha] = useState<{ id: string; nome: string } | null>(null);
 
   // Estados de edição inline
   const [editId, setEditId] = useState<string | null>(null);
@@ -213,7 +226,7 @@ export function AbaQuadrilhas({
   }
 
   async function remover(id: string, nm: string) {
-    if (!confirm(`Remover a quadrilha "${nm}" e todas as suas notas/penalidades?`)) return;
+    setBusy(true);
     const { error } = await supabase.from("quadrilhas").delete().eq("id", id);
     if (error) toast.error(error.message);
     else {
@@ -229,6 +242,8 @@ export function AbaQuadrilhas({
       }
       onChange();
     }
+    setConfirmDeleteQuadrilha(null);
+    setBusy(false);
   }
 
   return (
@@ -393,16 +408,14 @@ export function AbaQuadrilhas({
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            {isAdmin && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => remover(q.id, q.nome)}
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setConfirmDeleteQuadrilha({ id: q.id, nome: q.nome })}
+                              className="text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </TableCell>
                         </>
                       )}
@@ -414,6 +427,32 @@ export function AbaQuadrilhas({
           </div>
         )}
       </Card>
+
+      {/* Modal de confirmação de exclusão de quadrilha */}
+      <AlertDialog open={!!confirmDeleteQuadrilha} onOpenChange={(o) => !o && setConfirmDeleteQuadrilha(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir quadrilha?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir a quadrilha <strong>{confirmDeleteQuadrilha?.nome}</strong>?
+              Todas as notas e penalidades vinculadas a ela serão apagadas permanentemente.
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={busy}
+              onClick={() => {
+                if (confirmDeleteQuadrilha) remover(confirmDeleteQuadrilha.id, confirmDeleteQuadrilha.nome);
+              }}
+            >
+              {busy ? "Excluindo..." : "Sim, excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Observações Gerais */}
       <ObservacoesGerais

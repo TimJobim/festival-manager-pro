@@ -67,6 +67,7 @@ export const QUADRILHAS_ADULTA: QuadrilhaCadastrada[] = [
   { nome: "EXPLOSÃO NA ROÇA", cidade: "ACARAÚ" },
   { nome: "EXPLOSÃO NA ROÇA", cidade: "ARACATI" },
   { nome: "EXPLOSÃO NORDESTINA", cidade: "EUSÉBIO" },
+  { nome: "EXPLOSÃO NORDESTINA", cidade: "FORTALEZA" },
   { nome: "FESTA NA ROÇA", cidade: "ITAPIPOCA" },
   { nome: "FESTEJA SIARÁ", cidade: "QUIXERÉ" },
   { nome: "FILHOS DA MACABOQUEIRA", cidade: "GRANJA" },

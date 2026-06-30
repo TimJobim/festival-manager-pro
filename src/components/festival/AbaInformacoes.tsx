@@ -31,6 +31,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 
+// Valores default do banco que devem ser tratados como vazio
+const AVALIADOR_DEFAULTS = ["Avaliador 01", "Avaliador 02", "Avaliador 03", "Avaliador 04", "Avaliador 05"];
+
+function limparDefault(val: string | null | undefined): string {
+  const v = val ?? "";
+  return AVALIADOR_DEFAULTS.includes(v) ? "" : v;
+}
+
 export function AbaInformacoes({
   festival,
   onSaved,
@@ -45,13 +53,13 @@ export function AbaInformacoes({
     data_inicio: festival.data_inicio,
     data_fim: festival.data_fim,
     presidente: festival.presidente ?? "",
-    j1: festival.j1 ?? "",
-    j2: festival.j2 ?? "",
-    j3: festival.j3 ?? "",
-    j4: festival.j4 ?? "",
-    j5: festival.j5 ?? "",
+    j1: limparDefault(festival.j1),
+    j2: limparDefault(festival.j2),
+    j3: limparDefault(festival.j3),
+    j4: limparDefault(festival.j4),
+    j5: limparDefault(festival.j5),
   });
-  const [use5Judges, setUse5Judges] = useState(!!festival.j5);
+  const [use5Judges, setUse5Judges] = useState(!!festival.j5 && !AVALIADOR_DEFAULTS.includes(festival.j5 ?? ""));
   const [busy, setBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const { user, profile, isAdmin } = useAuth();
@@ -65,13 +73,13 @@ export function AbaInformacoes({
       data_inicio: festival.data_inicio,
       data_fim: festival.data_fim,
       presidente: festival.presidente ?? "",
-      j1: festival.j1 ?? "",
-      j2: festival.j2 ?? "",
-      j3: festival.j3 ?? "",
-      j4: festival.j4 ?? "",
-      j5: festival.j5 ?? "",
+      j1: limparDefault(festival.j1),
+      j2: limparDefault(festival.j2),
+      j3: limparDefault(festival.j3),
+      j4: limparDefault(festival.j4),
+      j5: limparDefault(festival.j5),
     });
-    setUse5Judges(!!festival.j5);
+    setUse5Judges(!!festival.j5 && !AVALIADOR_DEFAULTS.includes(festival.j5 ?? ""));
   }, [festival]);
 
   async function salvar(e: React.FormEvent) {

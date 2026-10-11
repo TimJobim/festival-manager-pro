@@ -23,7 +23,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2, Download, Loader2, CheckSquare, X, FileSpreadsheet, Trophy } from "lucide-react";
+import { Plus, LogOut, Calendar, MapPin, Shield, User, Lock, Unlock, MoreVertical, Trash2, Download, Loader2, CheckSquare, X, FileSpreadsheet, Trophy, CalendarDays } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +107,18 @@ function Dashboard() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [exportingProgress, setExportingProgress] = useState<string | null>(null);
+  const anoAtual = new Date().getFullYear();
+  const [anoSelecionado, setAnoSelecionado] = useState<number>(anoAtual);
+
+  // Extrair anos disponíveis dos festivais
+  const anosDisponiveis = Array.from(
+    new Set(festivais.map((f) => new Date(f.data_inicio).getFullYear()))
+  ).sort((a, b) => b - a);
+
+  // Garantir que o ano atual sempre aparece na lista
+  if (!anosDisponiveis.includes(anoAtual)) {
+    anosDisponiveis.unshift(anoAtual);
+  }
 
   useEffect(() => {
     setSelectedIds([]);
@@ -358,6 +370,7 @@ function Dashboard() {
   }
 
   const festivaisFiltrados = festivais
+    .filter((f) => new Date(f.data_inicio).getFullYear() === anoSelecionado)
     .filter((f) => {
       const termo = busca.toLowerCase();
       const matchNome = f.nome.toLowerCase().includes(termo);
@@ -549,6 +562,29 @@ function Dashboard() {
               </form>
             </DialogContent>
           </Dialog>
+        </div>
+
+        {/* Abas por Ano */}
+        <div className="mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Temporada</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-secondary/50 p-1">
+            {anosDisponiveis.map((ano) => (
+              <button
+                key={ano}
+                onClick={() => setAnoSelecionado(ano)}
+                className={`rounded-md px-4 py-2 text-sm font-semibold transition-all ${
+                  anoSelecionado === ano
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                }`}
+              >
+                {ano}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Controles de Busca e Ordenação */}

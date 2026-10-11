@@ -38,6 +38,7 @@ import {
   CheckCircle2,
   XCircle,
   Sparkles,
+  CalendarDays,
 } from "lucide-react";
 import { fetchAllRows } from "@/hooks/useFestivalData";
 import {
@@ -59,6 +60,9 @@ export const Route = createFileRoute("/ranking")({
 function RankingPage() {
   const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const anoAtual = new Date().getFullYear();
+  const [anoSelecionado, setAnoSelecionado] = useState<number>(anoAtual);
+  const [anosDisponiveis, setAnosDisponiveis] = useState<number[]>([anoAtual]);
   const [categoria, setCategoria] = useState<"Adulta" | "Infantil">("Adulta");
   const [tipoRanking, setTipoRanking] = useState<"Classificadas" | "Suplentes">("Classificadas");
   const [carregando, setCarregando] = useState(true);
@@ -79,23 +83,47 @@ function RankingPage() {
 
   useEffect(() => {
     if (user?.id) {
-      // Clear stale ranking data immediately on category switch
+      // Clear stale ranking data immediately on category/year switch
       setRanking([]);
       setExpandedRow(null);
       carregarRanking();
     }
-  }, [user?.id, categoria]);
+  }, [user?.id, categoria, anoSelecionado]);
+
+  // Load available years on mount
+  useEffect(() => {
+    if (user?.id) {
+      carregarAnosDisponiveis();
+    }
+  }, [user?.id]);
+
+  async function carregarAnosDisponiveis() {
+    const { data, error } = await supabase
+      .from("festivais")
+      .select("data_inicio");
+    if (!error && data) {
+      const anos = Array.from(
+        new Set(data.map((f: any) => new Date(f.data_inicio).getFullYear()))
+      ).sort((a, b) => b - a);
+      if (!anos.includes(anoAtual)) anos.unshift(anoAtual);
+      setAnosDisponiveis(anos);
+    }
+  }
 
   async function carregarRanking() {
     // Increment request ID to track the latest request and ignore stale ones
     const thisRequestId = ++requestIdRef.current;
     setCarregando(true);
     try {
-      // 1. Buscar todos os festivais da categoria
+      // 1. Buscar todos os festivais da categoria filtrados pelo ano
+      const anoInicio = `${anoSelecionado}-01-01`;
+      const anoFim = `${anoSelecionado}-12-31`;
       const { data: festivaisRaw, error: festErr } = await supabase
         .from("festivais")
         .select("id, nome, cidade, categoria, j1, j2, j3, j4, j5")
-        .eq("categoria", categoria);
+        .eq("categoria", categoria)
+        .gte("data_inicio", anoInicio)
+        .lte("data_inicio", anoFim);
 
       // If a newer request was started, discard this result
       if (thisRequestId !== requestIdRef.current) return;
@@ -314,6 +342,29 @@ function RankingPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6">
+        {/* Abas por Ano */}
+        <div className="mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Temporada</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-secondary/50 p-1">
+            {anosDisponiveis.map((ano) => (
+              <button
+                key={ano}
+                onClick={() => setAnoSelecionado(ano)}
+                className={`rounded-md px-4 py-2 text-sm font-semibold transition-all ${
+                  anoSelecionado === ano
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                }`}
+              >
+                {ano}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Toggle Adulta/Infantil e Tipo Ranking */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

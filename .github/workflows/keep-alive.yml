@@ -1,14 +1,9 @@
-# ======================================================
-# Supabase Keep-Alive — Previne hibernação do Free Tier
-# Roda a cada 6 dias fazendo uma query simples no banco.
-# ======================================================
 name: Supabase Keep-Alive
 
 on:
   schedule:
-    # A cada 6 dias às 08:00 UTC (5:00 AM horário de Brasília)
-    - cron: '0 8 */6 * *'
-  workflow_dispatch: # Permite rodar manualmente pelo GitHub
+    - cron: "0 8 * * *"
+  workflow_dispatch:
 
 jobs:
   ping:
@@ -16,21 +11,23 @@ jobs:
     steps:
       - name: Ping Supabase
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          echo "🏓 Pinging Supabase to prevent hibernation..."
-          
-          RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_KEY}")
-          
-          if [ "$RESPONSE" -eq 200 ]; then
-            echo "✅ Supabase is alive! (HTTP $RESPONSE)"
-          else
-            echo "⚠️ Unexpected response: HTTP $RESPONSE"
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Configure SUPABASE_URL and SUPABASE_KEY or SUPABASE_PUBLISHABLE_KEY."
             exit 1
           fi
-          
-          echo "📅 Next ping scheduled in ~6 days."
+
+          RESPONSE=$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 10 \
+            --output /dev/null --write-out "%{http_code}" \
+            --header "apikey: ${SUPABASE_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_KEY}" \
+            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1")
+
+          if [ "$RESPONSE" -lt 200 ] || [ "$RESPONSE" -ge 300 ]; then
+            echo "Falha no keep-alive: HTTP ${RESPONSE}"
+            exit 1
+          fi
+
+          echo "Supabase respondeu com HTTP ${RESPONSE}"

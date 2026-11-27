@@ -1,6 +1,6 @@
 # WebSARE
 
-WebSARE é o sistema de gestão e apuração de festivais da FEQUAJUCE. Ele permite cadastrar festivais e quadrilhas, lançar notas de jurados e RPF, aplicar penalidades, consultar rankings e exportar resultados.
+WebSARE é o sistema de gestão e apuração de festivais da FEQUAJUCE. Ele permite cadastrar festivais e quadrilhas, lançar notas de avaliadores e RPF, aplicar penalidades, consultar rankings e exportar resultados.
 
 ## Funcionalidades
 
@@ -8,7 +8,7 @@ WebSARE é o sistema de gestão e apuração de festivais da FEQUAJUCE. Ele perm
 - Controle de administradores e presidentes de mesa
 - Gestão de festivais por ano, cidade e categoria
 - Cadastro de quadrilhas
-- Lançamento de notas por jurado
+- Lançamento de notas por avaliador
 - Avaliação RPF
 - Penalidades e destaques
 - Ranking geral e por categoria
